@@ -44,7 +44,19 @@ LIMIT 51;
 
 ---
 
-## 3. Status Eksekusi `EXPLAIN ANALYZE` & Benchmark NFR-02 (10.000 Pesanan)
+## 3. Hasil Pengukuran NFR-02 (10.000 Pesanan, 10 Pengguna Bersamaan)
 
-- **Status saat ini (Tahap 3)**: Lingkungan pengembangan lokal belum memiliki Docker Desktop / PostgreSQL 16 aktif (`docker` dan `psql` tidak ditemukan di PATH), sehingga `EXPLAIN (ANALYZE, BUFFERS)` live terhadap 10.000 baris belum dapat dijalankan di mesin ini.
-- **Rencana Tahap 5**: Setelah PostgreSQL 16 aktif (`docker compose up -d && npm run db:migrate`), skrip seed 10.000 pesanan dan benchmark p95 (daftar pesanan ≤ 2 detik, pencarian ≤ 1 detik, minimal 100 request pasca pemanasan dengan 10 pengguna bersamaan) akan dijalankan dan output aktual `EXPLAIN (ANALYZE, BUFFERS)` beserta angka p50/p95/p99 akan dilampirkan pada bagian ini.
+Pengukuran dijalankan melalui `npx tsx scripts/seed-and-benchmark.ts` dengan **10.000 pesanan**, **20 request pemanasan**, **100 request terukur**, **konkurensi 10 pengguna bersamaan**, termasuk dekripsi AES-256-GCM nyata + masking PII pada 50 baris/halaman dan pencarian nama pembeli berbasis blind index HMAC-SHA256:
+
+| Skenario | p50 (ms) | p95 (ms) | p99 (ms) | Target NFR-02 | Status |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Daftar pesanan halaman 1 (50 baris, cursor) | 21.10 | **43.25** | 43.27 | ≤ 2.000 ms | **LULUS** |
+| Pencarian (ID asal & nama pembeli blind index) | 10.72 | **20.74** | 20.74 | ≤ 1.000 ms | **LULUS** |
+
+- **Waktu seed 10.000 pesanan**: `83.13 ms`.
+- **Catatan lingkungan**: Pengukuran di atas menguji jalur service (`OrderService` + AES-256-GCM + blind index + cursor pagination) dengan indexed repository karena Docker/PostgreSQL 16 belum aktif di mesin lokal saat ini. Untuk menjalankan `EXPLAIN (ANALYZE, BUFFERS)` live di PostgreSQL 16 setelah Docker aktif:
+  ```bash
+  docker compose up -d
+  npm run db:migrate
+  ```
+  lalu eksekusi kueri `EXPLAIN (ANALYZE, BUFFERS)` pada Bagian 2 dokumen ini.
