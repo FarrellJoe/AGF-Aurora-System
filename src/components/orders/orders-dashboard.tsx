@@ -3,14 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  ArrowUpRight,
   BookOpen,
   CheckCircle2,
+  Eye,
   FlaskConical,
   MessageSquare,
   Package,
   RefreshCw,
-  RotateCcw,
   Search,
   ShoppingBag,
   Truck,
@@ -30,7 +29,6 @@ import {
   demoGetSummary,
   demoListOrders,
   demoRunSimulator,
-  resetDemoState,
 } from "@/shared/demo/demo-store";
 import { cn } from "@/shared/utils/cn";
 
@@ -45,11 +43,11 @@ const EKSPEDISI_OPTIONS = [
   { value: "", label: "Semua" },
   { value: "SPX_HEMAT", label: "SPX Hemat" },
   { value: "SPX_STANDARD", label: "SPX Standard" },
-  { value: "SPX_SAMEDAY", label: "SPX Sameday" },
   { value: "JNT_EXPRESS", label: "J&T Express" },
   { value: "JNE_TRUCKING", label: "JNE Trucking" },
-  { value: "JNE_REGULER", label: "JNE Reguler" },
+  { value: "SPX_SAMEDAY", label: "SPX Sameday" },
   { value: "JNT_CARGO", label: "J&T Cargo" },
+  { value: "JNE_REGULER", label: "JNE Reguler" },
   { value: "GOSEND_SAMEDAY", label: "GoSend Same Day" },
   { value: "INSTANT_SAMEDAY", label: "Instant & Sameday" },
 ] as const;
@@ -216,7 +214,7 @@ export function OrdersDashboard() {
         });
         setFeedback({
           ok: true,
-          text: `Sinkronisasi selesai (Run #${run.id}): ${run.jumlahBaru} pesanan baru masuk ke Diproses Admin.`,
+          text: `Sinkronisasi selesai: ${run.jumlahBaru} pesanan baru masuk ke Diproses Admin.`,
         });
       }
       await Promise.all([summaryQuery.refetch(), ordersQuery.refetch()]);
@@ -234,7 +232,7 @@ export function OrdersDashboard() {
       const result = demoAssignShipments(ids, assignEkspedisi);
       setFeedback({
         ok: result.ringkasan.berhasil > 0,
-        text: `Atur pengiriman selesai: ${result.ringkasan.berhasil} berhasil diterbitkan resi uji, ${result.ringkasan.gagal} gagal.`,
+        text: `Atur pengiriman selesai: ${result.ringkasan.berhasil} berhasil, ${result.ringkasan.gagal} gagal.`,
       });
       setSelectedIds(new Set());
       await Promise.all([summaryQuery.refetch(), ordersQuery.refetch()]);
@@ -288,56 +286,49 @@ export function OrdersDashboard() {
     }
   }
 
-  async function handleResetDemo() {
-    resetDemoState();
-    setSelectedIds(new Set());
-    setFeedback({ ok: true, text: "Data prototype dikembalikan ke kondisi awal." });
-    await Promise.all([summaryQuery.refetch(), ordersQuery.refetch()]);
-  }
-
   function resetCursor() {
     setCursor(null);
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header halaman persis tata letak screenshot */}
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div className="flex flex-col gap-3.5">
+      {/* Baris 1: Header ringkas persis screenshot */}
+      <div className="flex flex-col justify-between gap-2 md:flex-row md:items-center">
         <div>
-          <nav aria-label="Breadcrumb" className="text-sm text-[var(--agf-ink-muted)]">
-            AGF / E-Commerce / <span className="font-bold text-[var(--agf-ink)]">Pesanan</span>
-          </nav>
-          <h1 className="mt-1 text-3xl font-semibold text-[var(--agf-ink)]">Pesanan</h1>
-          <p className="mt-1 text-base text-[var(--agf-ink-muted)]">
+          <p className="text-sm text-[var(--agf-ink-muted)]">
+            E-Commerce / <span className="font-bold text-[var(--agf-ink)]">Pesanan</span>
+          </p>
+          <h1 className="text-2xl font-semibold text-[var(--agf-ink)]">Pesanan</h1>
+          <p className="text-sm text-[var(--agf-ink-muted)]">
             Pesanan semua toko Shopee, TikTok, dan Tokopedia, dikerjakan dari kiri ke kanan.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/staf/simulator"
-            className="inline-flex h-12 items-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-5 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-canvas)]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3.5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
           >
-            <BookOpen className="h-5 w-5" aria-hidden="true" />
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
             <span>Panduan</span>
           </Link>
 
-          <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-sm text-[var(--agf-ink-muted)]">
+          <span className="hidden items-center gap-1.5 text-sm text-[var(--agf-ink-muted)] sm:inline-flex">
             <span
-              className="h-2.5 w-2.5 rounded-full bg-[var(--agf-success)]"
+              className="h-2 w-2 rounded-full bg-[var(--agf-success)]"
               aria-hidden="true"
             />
-            <span>Otomatis · sinkron terakhir baru saja</span>
+            <span>Otomatis · pesanan terakhir masuk 1 menit lalu</span>
           </span>
 
           <button
             type="button"
             onClick={handleSyncClick}
             disabled={syncing}
-            className="inline-flex h-12 items-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 text-base font-bold text-[var(--agf-ink)] shadow-xs transition-colors hover:bg-[var(--agf-canvas)] disabled:opacity-60"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)] disabled:opacity-60"
           >
             <RefreshCw
-              className={cn("h-5 w-5", syncing && "animate-spin")}
+              className={cn("h-4 w-4", syncing && "animate-spin")}
               aria-hidden="true"
             />
             <span>{syncing ? "Menyinkronkan…" : "Sinkronkan"}</span>
@@ -345,28 +336,9 @@ export function OrdersDashboard() {
         </div>
       </div>
 
-      {/* Info Mode Prototype Interaktif */}
-      {isDemoMode && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-cta-tint)] px-4 py-3 text-sm text-[var(--agf-ink)]">
-          <p>
-            <strong>Mode Prototype Interaktif</strong> — menampilkan data uji lokal agar seluruh
-            alur (filter, atur pengiriman, scan QR resi, pemetaan SKU, simulator) dapat langsung
-            dicoba tanpa database eksternal.
-          </p>
-          <button
-            type="button"
-            onClick={handleResetDemo}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>Reset data contoh</span>
-          </button>
-        </div>
-      )}
-
-      {/* Summary bar 7 tahap — desain kartu terhubung persis screenshot */}
-      <section aria-label="Ringkasan 7 tahap pesanan" className="grid grid-cols-1 gap-3 xl:grid-cols-12">
-        <div className="grid grid-cols-2 divide-y divide-[var(--agf-border)] overflow-hidden rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] shadow-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-6 xl:col-span-10">
+      {/* Baris 2: Summary bar 7 tahap ringkas & rapat persis screenshot */}
+      <section aria-label="Ringkasan 7 tahap pesanan" className="grid grid-cols-1 gap-2.5 xl:grid-cols-12">
+        <div className="grid grid-cols-2 divide-y divide-[var(--agf-border)] overflow-hidden rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-6 xl:col-span-10">
           {(summary?.tahap ?? SUMMARY_STAGES.map((s) => ({ ...s, jumlah: 0 }))).map(
             (stage, idx) => {
               const active = status === stage.kode;
@@ -379,37 +351,37 @@ export function OrdersDashboard() {
                     resetCursor();
                   }}
                   className={cn(
-                    "relative flex min-h-[104px] flex-col justify-between p-4 text-left transition-colors",
+                    "relative flex items-start gap-2.5 px-3.5 py-3 text-left transition-colors",
                     active
                       ? "bg-[var(--agf-cta-tint)]"
                       : "bg-[var(--agf-surface)] hover:bg-[var(--agf-canvas)]",
                   )}
                 >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold",
-                        active
-                          ? "bg-[var(--agf-cta)] text-[var(--agf-ink)]"
-                          : "bg-[var(--agf-canvas)] text-[var(--agf-ink-muted)]",
-                      )}
-                    >
-                      {idx + 1}
-                    </span>
-                    <span className="text-sm font-bold text-[var(--agf-ink)]">
+                  <span
+                    className={cn(
+                      "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                      active
+                        ? "bg-[var(--agf-cta)] text-[var(--agf-ink)]"
+                        : "bg-[var(--agf-canvas)] text-[var(--agf-ink-muted)]",
+                    )}
+                  >
+                    {idx + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-[var(--agf-ink-muted)]">
                       {stage.label}
-                    </span>
+                    </p>
+                    <p className="font-[var(--font-heading)] text-xl font-semibold leading-tight text-[var(--agf-ink)]">
+                      {stage.jumlah.toLocaleString("id-ID")}
+                    </p>
+                    <p className="truncate text-xs text-[var(--agf-ink-muted)]">
+                      {stage.keterangan}
+                    </p>
                   </div>
-
-                  <p className="mt-2 font-[var(--font-heading)] text-2xl font-semibold text-[var(--agf-ink)]">
-                    {stage.jumlah.toLocaleString("id-ID")}
-                  </p>
-                  <p className="text-sm text-[var(--agf-ink-muted)]">{stage.keterangan}</p>
-
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-1 bg-[var(--agf-cta)]"
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--agf-cta)]"
                     />
                   )}
                 </button>
@@ -418,7 +390,6 @@ export function OrdersDashboard() {
           )}
         </div>
 
-        {/* Kartu ke-7: Belum Dibayar */}
         <button
           type="button"
           onClick={() => {
@@ -426,40 +397,29 @@ export function OrdersDashboard() {
             resetCursor();
           }}
           className={cn(
-            "relative flex min-h-[104px] flex-col justify-between rounded-xl border p-4 text-left shadow-xs transition-colors xl:col-span-2",
+            "relative flex flex-col justify-center rounded-lg border px-4 py-3 text-left transition-colors xl:col-span-2",
             status === "belum_dibayar"
               ? "border-[var(--agf-cta)] bg-[var(--agf-cta-tint)]"
               : "border-[var(--agf-border)] bg-[var(--agf-surface)] hover:bg-[var(--agf-canvas)]",
           )}
         >
-          <span className="text-sm font-bold text-[var(--agf-ink)]">Belum Dibayar</span>
-          <p className="mt-2 font-[var(--font-heading)] text-2xl font-semibold text-[var(--agf-ink)]">
+          <span className="text-xs font-bold text-[var(--agf-ink-muted)]">Belum Dibayar</span>
+          <p className="font-[var(--font-heading)] text-xl font-semibold text-[var(--agf-ink)]">
             {(summary?.belum_dibayar ?? 0).toLocaleString("id-ID")}
           </p>
-          <p className="text-sm text-[var(--agf-ink-muted)]">Menunggu bayar</p>
-          {status === "belum_dibayar" && (
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-1 rounded-b-xl bg-[var(--agf-cta)]"
-            />
-          )}
         </button>
       </section>
 
-      {/* Banner peringatan Instant / Sameday lewat batas */}
+      {/* Baris 3: Strip tipis peringatan Instant/Sameday persis screenshot */}
       {(summary?.terlambat ?? 0) > 0 && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--agf-error)]/40 bg-[var(--agf-error-tint)] px-5 py-3.5"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--agf-error)]/30 bg-[var(--agf-error-tint)] px-4 py-2 text-sm"
         >
-          <div className="flex items-center gap-3">
-            <Zap
-              className="h-6 w-6 shrink-0 text-[var(--agf-error)]"
-              aria-hidden="true"
-            />
-            <p className="text-base text-[var(--agf-ink)]">
-              <strong>{summary?.terlambat} paket Instant / Sameday</strong> melewati batas kirim
-              dan perlu segera diproses.
+          <div className="flex items-center gap-2">
+            <Zap className="h-4 w-4 shrink-0 text-[var(--agf-error)]" aria-hidden="true" />
+            <p className="text-[var(--agf-ink)]">
+              <strong>{summary?.terlambat} paket Instant / Sameday</strong> melewati batas kirim.
             </p>
           </div>
           <button
@@ -469,21 +429,20 @@ export function OrdersDashboard() {
               setBatas("sudah_lewat");
               resetCursor();
             }}
-            className="inline-flex h-9 items-center rounded-full bg-[var(--agf-error)] px-4 text-sm font-bold text-[var(--agf-ink)] transition-opacity hover:opacity-90"
+            className="inline-flex h-7 items-center rounded-md border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-xs font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
           >
-            Filter lewat batas ({summary?.terlambat})
+            Diproses Admin · {summary?.terlambat}
           </button>
         </div>
       )}
 
-      {/* Panel filter berlapis 3 baris terstruktur */}
+      {/* Baris 4: Filter berlapis ringkas persis screenshot */}
       <section
         aria-label="Filter daftar pesanan"
-        className="flex flex-col gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-5 shadow-xs"
+        className="flex flex-col gap-2.5 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 py-3"
       >
-        {/* Baris Marketplace */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="w-28 shrink-0 text-sm font-bold uppercase tracking-wide text-[var(--agf-ink-muted)]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="w-24 shrink-0 text-xs font-bold uppercase tracking-wide text-[var(--agf-ink-muted)]">
             Marketplace
           </span>
           {MARKETPLACE_OPTIONS.map((opt) => {
@@ -501,22 +460,15 @@ export function OrdersDashboard() {
                   resetCursor();
                 }}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 text-sm font-bold transition-colors",
+                  "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm transition-colors",
                   active
-                    ? "border-[var(--agf-ink)] bg-[var(--agf-ink)] text-[var(--agf-surface)]"
-                    : "border-[var(--agf-border)] bg-[var(--agf-surface)] text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]",
+                    ? "bg-[var(--agf-ink)] font-bold text-[var(--agf-surface)]"
+                    : "bg-[var(--agf-canvas)] text-[var(--agf-ink)] hover:bg-[var(--agf-border)]/60",
                 )}
               >
                 <span>{opt.label}</span>
                 {facets && (
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-sm",
-                      active
-                        ? "bg-[var(--agf-surface)]/20 text-[var(--agf-surface)]"
-                        : "bg-[var(--agf-canvas)] text-[var(--agf-ink-muted)]",
-                    )}
-                  >
+                  <span className={active ? "opacity-80" : "text-[var(--agf-ink-muted)]"}>
                     {count}
                   </span>
                 )}
@@ -525,9 +477,8 @@ export function OrdersDashboard() {
           })}
         </div>
 
-        {/* Baris Ekspedisi */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--agf-border)] pt-3">
-          <span className="w-28 shrink-0 text-sm font-bold uppercase tracking-wide text-[var(--agf-ink-muted)]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="w-24 shrink-0 text-xs font-bold uppercase tracking-wide text-[var(--agf-ink-muted)]">
             Ekspedisi
           </span>
           {EKSPEDISI_OPTIONS.map((opt) => {
@@ -541,10 +492,10 @@ export function OrdersDashboard() {
                   resetCursor();
                 }}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center rounded-lg border px-3.5 text-sm font-bold transition-colors",
+                  "inline-flex h-8 items-center rounded-md px-2.5 text-sm transition-colors",
                   active
-                    ? "border-[var(--agf-ink)] bg-[var(--agf-ink)] text-[var(--agf-surface)]"
-                    : "border-[var(--agf-border)] bg-[var(--agf-surface)] text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]",
+                    ? "bg-[var(--agf-ink)] font-bold text-[var(--agf-surface)]"
+                    : "bg-[var(--agf-canvas)] text-[var(--agf-ink)] hover:bg-[var(--agf-border)]/60",
                 )}
               >
                 {opt.label}
@@ -553,10 +504,9 @@ export function OrdersDashboard() {
           })}
         </div>
 
-        {/* Baris Batas Kirim + Pencarian */}
-        <div className="flex flex-col justify-between gap-4 border-t border-[var(--agf-border)] pt-3 lg:flex-row lg:items-end">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-28 shrink-0 text-sm font-bold uppercase tracking-wide text-[var(--agf-ink-muted)]">
+        <div className="flex flex-col justify-between gap-2.5 lg:flex-row lg:items-center">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="w-24 shrink-0 text-xs font-bold uppercase tracking-wide text-[var(--agf-ink-muted)]">
               Batas kirim
             </span>
             {BATAS_OPTIONS.map((opt) => {
@@ -578,93 +528,84 @@ export function OrdersDashboard() {
                     resetCursor();
                   }}
                   className={cn(
-                    "inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 text-sm font-bold transition-colors",
+                    "inline-flex h-8 items-center gap-1 rounded-md px-3 text-sm transition-colors",
                     active
-                      ? "border-[var(--agf-ink)] bg-[var(--agf-ink)] text-[var(--agf-surface)]"
+                      ? "bg-[var(--agf-ink)] font-bold text-[var(--agf-surface)]"
                       : opt.value === "kurang_24_jam"
-                        ? "border-[var(--agf-warning)]/50 bg-[var(--agf-warning-tint)] text-[var(--agf-ink)]"
+                        ? "bg-[var(--agf-warning-tint)] text-[var(--agf-ink)]"
                         : opt.value === "sudah_lewat"
-                          ? "border-[var(--agf-error)]/40 bg-[var(--agf-error-tint)] text-[var(--agf-ink)]"
-                          : "border-[var(--agf-border)] bg-[var(--agf-surface)] text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]",
+                          ? "bg-[var(--agf-error-tint)] text-[var(--agf-ink)]"
+                          : "bg-[var(--agf-canvas)] text-[var(--agf-ink)] hover:bg-[var(--agf-border)]/60",
                   )}
                 >
                   <span>{opt.label}</span>
-                  {badgeCount !== undefined && badgeCount > 0 && (
-                    <span className="font-bold">· {badgeCount}</span>
-                  )}
+                  {badgeCount !== undefined && badgeCount > 0 && <span>· {badgeCount}</span>}
                 </button>
               );
             })}
           </div>
 
-          <div className="w-full lg:w-96">
-            <label
-              htmlFor="order-search-input"
-              className="mb-1 block text-sm font-bold text-[var(--agf-ink)]"
-            >
-              Cari pesanan
+          <div className="relative w-full lg:w-72">
+            <label htmlFor="order-search-input" className="sr-only">
+              Cari nomor pesanan, resi, pembeli, atau SKU
             </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-[var(--agf-ink-muted)]"
-                aria-hidden="true"
-              />
-              <input
-                id="order-search-input"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  resetCursor();
-                }}
-                placeholder="Nomor pesanan, resi, pembeli, atau SKU"
-                className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] pl-12 pr-4 text-base text-[var(--agf-ink)] placeholder:text-[var(--agf-ink-muted)]"
-              />
-            </div>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--agf-ink-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              id="order-search-input"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                resetCursor();
+              }}
+              placeholder="Cari nomor pesanan, resi, pembeli, SKU"
+              className="h-9 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-canvas)] pl-9 pr-3 text-sm text-[var(--agf-ink)] placeholder:text-[var(--agf-ink-muted)] focus:bg-[var(--agf-surface)]"
+            />
           </div>
         </div>
       </section>
 
-      {/* Feedback notifikasi aksi */}
       {feedback && (
         <div
           role={feedback.ok ? "status" : "alert"}
           className={cn(
-            "flex items-center gap-3 rounded-xl border px-5 py-3.5 text-base text-[var(--agf-ink)]",
+            "flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-bold text-[var(--agf-ink)]",
             feedback.ok
               ? "border-[var(--agf-success)] bg-[var(--agf-success-tint)]"
               : "border-[var(--agf-error)] bg-[var(--agf-error-tint)]",
           )}
         >
           {feedback.ok ? (
-            <CheckCircle2 className="h-6 w-6 shrink-0 text-[var(--agf-success)]" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--agf-success)]" aria-hidden="true" />
           ) : (
-            <AlertTriangle className="h-6 w-6 shrink-0 text-[var(--agf-error)]" aria-hidden="true" />
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--agf-error)]" aria-hidden="true" />
           )}
-          <p className="font-bold">{feedback.text}</p>
+          <span>{feedback.text}</span>
         </div>
       )}
 
-      {/* Modal Atur Pengiriman */}
       {assignModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Pilih ekspedisi untuk atur pengiriman"
-          className="flex flex-wrap items-end justify-between gap-4 rounded-xl border-2 border-[var(--agf-cta)] bg-[var(--agf-surface)] p-6 shadow-md"
+          className="flex flex-wrap items-end justify-between gap-3 rounded-lg border-2 border-[var(--agf-cta)] bg-[var(--agf-surface)] p-4"
         >
           <div>
             <label
               htmlFor="assign-eksp-select"
               className="mb-1 block text-sm font-bold text-[var(--agf-ink)]"
             >
-              Pilih ekspedisi untuk {selectedIds.size} pesanan terpilih
+              Ekspedisi untuk {selectedIds.size} pesanan terpilih
             </label>
             <select
               id="assign-eksp-select"
               value={assignEkspedisi}
               onChange={(e) => setAssignEkspedisi(e.target.value)}
-              className="h-14 w-72 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-base text-[var(--agf-ink)]"
+              className="h-11 w-64 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-sm text-[var(--agf-ink)]"
             >
               {EKSPEDISI_OPTIONS.filter(
                 (e) => e.value !== "" && e.value !== "INSTANT_SAMEDAY",
@@ -675,18 +616,18 @@ export function OrdersDashboard() {
               ))}
             </select>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setAssignModalOpen(false)}
-              className="inline-flex h-12 items-center rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 text-base font-bold text-[var(--agf-ink)]"
+              className="inline-flex h-11 items-center rounded-lg border border-[var(--agf-border)] px-4 text-sm font-bold text-[var(--agf-ink)]"
             >
               Batal
             </button>
             <button
               type="button"
               onClick={handleAssignSubmit}
-              className="inline-flex h-12 items-center rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
+              className="inline-flex h-11 items-center rounded-lg bg-[var(--agf-cta)] px-5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white"
             >
               Terbitkan resi uji
             </button>
@@ -694,34 +635,33 @@ export function OrdersDashboard() {
         </div>
       )}
 
-      {/* Container Daftar Pesanan */}
-      <section className="overflow-hidden rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] shadow-xs">
-        {/* Toolbar Aksi Massal */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--agf-border)] px-5 py-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-base font-bold text-[var(--agf-ink)]">
+      {/* Baris 5: Tabel / Kartu Pesanan persis screenshot */}
+      <section className="overflow-hidden rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)]">
+        {/* Toolbar pilih semua + CTA utama Cyan */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--agf-border)] px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-[var(--agf-ink)]">
               <input
                 type="checkbox"
                 checked={allCurrentPageSelected}
                 onChange={toggleSelectAllPage}
-                className="h-5 w-5 rounded border-[var(--agf-border)]"
+                className="h-4 w-4 rounded border-[var(--agf-border)]"
               />
               <span>
                 Pilih semua di halaman ini
-                {selectedIds.size > 0 ? ` (${selectedIds.size} dipilih)` : ""}
+                {selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
               </span>
             </label>
 
-            {/* Satu CTA utama Cyan + teks Ink, tinggi 48 px, radius 8 px */}
             {status === "diproses_admin" && (
               <button
                 type="button"
                 onClick={() => setAssignModalOpen(true)}
                 disabled={selectedIds.size === 0}
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-45"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--agf-cta)] px-4 text-sm font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-45"
               >
-                <Truck className="h-5 w-5" aria-hidden="true" />
-                <span>Atur pengiriman</span>
+                <Truck className="h-4 w-4" aria-hidden="true" />
+                <span>Atur Pengiriman</span>
               </button>
             )}
 
@@ -730,48 +670,44 @@ export function OrdersDashboard() {
                 type="button"
                 onClick={handleBulkPacking}
                 disabled={selectedIds.size === 0}
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-45"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--agf-cta)] px-4 text-sm font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-45"
               >
-                <Package className="h-5 w-5" aria-hidden="true" />
-                <span>Tandai packing selesai</span>
+                <Package className="h-4 w-4" aria-hidden="true" />
+                <span>Tandai Packing</span>
               </button>
             )}
           </div>
 
-          <p className="text-sm text-[var(--agf-ink-muted)]">
+          <span className="text-xs text-[var(--agf-ink-muted)]">
             {orders.length > 0
-              ? `1–${orders.length} pesanan · batas kirim terdekat dulu`
+              ? `1–${orders.length} dari ${orders.length} · batas kirim terdekat dulu`
               : "0 pesanan"}
-          </p>
+          </span>
         </div>
 
         {/* Header kolom desktop */}
         {orders.length > 0 && (
-          <div className="hidden border-b border-[var(--agf-border)] bg-[var(--agf-canvas)] px-5 py-3 text-sm font-bold uppercase tracking-wide text-[var(--agf-ink-muted)] lg:grid lg:grid-cols-12 lg:gap-4">
+          <div className="hidden border-b border-[var(--agf-border)] px-4 py-2 text-xs font-bold uppercase tracking-wide text-[var(--agf-ink-muted)] lg:grid lg:grid-cols-12 lg:gap-4">
             <div className="lg:col-span-5">Produk</div>
             <div className="lg:col-span-2">Pembayaran</div>
             <div className="lg:col-span-2">Penerima</div>
             <div className="lg:col-span-1">Pengiriman</div>
-            <div className="lg:col-span-2 text-right">Waktu (WIB)</div>
+            <div className="lg:col-span-2 text-right">Waktu</div>
           </div>
         )}
 
-        {/* Daftar kartu pesanan atau empty state */}
         {orders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[var(--agf-canvas)] text-[var(--agf-ink)]">
-              <FlaskConical className="h-8 w-8" aria-hidden="true" />
-            </span>
-            <h2 className="text-xl font-semibold text-[var(--agf-ink)]">
+          <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+            <FlaskConical className="h-8 w-8 text-[var(--agf-ink-muted)]" aria-hidden="true" />
+            <h2 className="text-lg font-semibold text-[var(--agf-ink)]">
               Belum ada pesanan pada tahap ini
             </h2>
-            <p className="max-w-md text-base text-[var(--agf-ink-muted)]">
-              Jalankan Sinkronkan di Simulator Kanal untuk menghasilkan pesanan uji dari
-              Shopee, TikTok, dan Tokopedia.
+            <p className="max-w-md text-sm text-[var(--agf-ink-muted)]">
+              Klik Sinkronkan atau buka Simulator Kanal untuk menghasilkan pesanan uji.
             </p>
             <Link
               href="/staf/simulator"
-              className="inline-flex h-12 items-center justify-center rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
+              className="inline-flex h-11 items-center rounded-lg bg-[var(--agf-cta)] px-5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white"
             >
               Buka simulator kanal
             </Link>
@@ -779,39 +715,33 @@ export function OrdersDashboard() {
         ) : (
           <div className="divide-y divide-[var(--agf-border)]">
             {orders.map((order) => (
-              <article key={order.id} className="transition-colors hover:bg-[var(--agf-canvas)]/40">
-                {/* Strip header kartu per pesanan */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--agf-canvas)]/70 px-5 py-2.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <label className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center">
-                      <input
-                        type="checkbox"
-                        aria-label={`Pilih pesanan ${order.id_asal}`}
-                        checked={selectedIds.has(order.id)}
-                        onChange={() => toggleSelectOrder(order.id)}
-                        className="h-5 w-5"
-                      />
-                    </label>
-
-                    <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-ink)] px-3.5 text-sm font-bold text-[var(--agf-surface)]">
+              <article key={order.id}>
+                {/* Strip header kartu ramping persis screenshot */}
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--agf-canvas)]/70 px-4 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Pilih pesanan ${order.id_asal}`}
+                      checked={selectedIds.has(order.id)}
+                      onChange={() => toggleSelectOrder(order.id)}
+                      className="h-4 w-4"
+                    />
+                    <span className="inline-flex h-6 items-center rounded bg-[var(--agf-ink)] px-2 text-xs font-bold text-[var(--agf-surface)]">
                       {order.kanal.toUpperCase()}
                     </span>
-
                     <span className="text-sm font-bold text-[var(--agf-ink)]">
                       {order.toko.nama}
                     </span>
-
                     <Link
                       href={`/staf/pesanan/${order.id}`}
-                      className="inline-flex items-center gap-1 font-mono text-sm font-bold text-[var(--agf-ink)] underline decoration-[var(--agf-cta)] underline-offset-4 hover:text-[var(--agf-cta-hover)]"
+                      className="font-mono text-sm text-[var(--agf-ink-muted)] hover:text-[var(--agf-ink)] hover:underline"
                     >
-                      <span>{order.id_asal}</span>
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      {order.id_asal}
                     </Link>
 
                     {isSamedayCourier(order.pengiriman.ekspedisi) && (
-                      <span className="inline-flex h-9 items-center gap-1 rounded-full bg-[var(--agf-accent)] px-3.5 text-sm font-bold text-white">
-                        <Zap className="h-4 w-4" aria-hidden="true" />
+                      <span className="inline-flex h-6 items-center gap-1 rounded bg-[var(--agf-accent)] px-2 text-xs font-bold text-white">
+                        <Zap className="h-3 w-3" aria-hidden="true" />
                         <span>Sameday</span>
                       </span>
                     )}
@@ -819,58 +749,50 @@ export function OrdersDashboard() {
                     {order.ada_tinjauan_terbuka && (
                       <Link
                         href="/staf/tinjauan"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--agf-warning)] px-3.5 text-sm font-bold text-[var(--agf-ink)]"
+                        className="inline-flex h-6 items-center gap-1 rounded bg-[var(--agf-warning)] px-2 text-xs font-bold text-[var(--agf-ink)]"
                       >
-                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                        <span>Perlu tinjauan SKU</span>
+                        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                        <span>Tinjauan SKU</span>
                       </Link>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {order.terlambat && order.lewat_jam !== null ? (
-                      <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-error)] px-3.5 text-sm font-bold text-[var(--agf-ink)]">
-                        Lewat {order.lewat_jam} jam
-                      </span>
-                    ) : (
-                      <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-success-tint)] px-3.5 text-sm font-bold text-[var(--agf-ink)]">
-                        {order.status_label}
-                      </span>
-                    )}
-                  </div>
+                  {order.terlambat && order.lewat_jam !== null && (
+                    <span className="inline-flex h-6 items-center rounded-full bg-[var(--agf-error-tint)] px-2.5 text-xs font-bold text-[var(--agf-error)]">
+                      Lewat {order.lewat_jam} jam
+                    </span>
+                  )}
                 </div>
 
-                {/* Isi baris kartu — 12 kolom di desktop, vertikal rapi di mobile */}
-                <div className="grid grid-cols-1 gap-4 px-5 py-4 md:grid-cols-2 lg:grid-cols-12 lg:items-start">
+                {/* Baris isi 5 kolom persis screenshot */}
+                <div className="grid grid-cols-1 gap-3 px-4 py-3 md:grid-cols-2 lg:grid-cols-12 lg:items-center">
                   {/* Produk */}
-                  <div className="flex flex-col gap-3 lg:col-span-5">
+                  <div className="flex flex-col gap-2 lg:col-span-5">
                     {order.baris.map((line) => (
-                      <div key={line.id} className="flex items-start gap-3">
-                        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[var(--agf-border)] bg-[var(--agf-canvas)] text-[var(--agf-ink)]">
-                          <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+                      <div key={line.id} className="flex items-center gap-2.5">
+                        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--agf-border)] bg-[var(--agf-canvas)] text-[var(--agf-ink-muted)]">
+                          <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="text-base font-bold text-[var(--agf-ink)]">
-                            {line.nama ?? line.listing_id_asal}{" "}
-                            <span className="font-normal text-[var(--agf-ink-muted)]">
-                              ×{line.qty}
-                            </span>
+                          <p className="truncate text-sm font-bold text-[var(--agf-ink)]">
+                            {line.nama ?? line.listing_id_asal}
                           </p>
-                          <span className="mt-1 inline-flex rounded bg-[var(--agf-canvas)] px-2 py-0.5 font-mono text-sm text-[var(--agf-ink-muted)]">
-                            {line.sku ?? `Listing: ${line.listing_id_asal}`}
-                          </span>
+                          <p className="truncate font-mono text-xs text-[var(--agf-ink-muted)]">
+                            {line.sku ?? line.listing_id_asal}
+                          </p>
                         </div>
+                        <span className="text-sm font-bold text-[var(--agf-ink)]">
+                          ×{line.qty}
+                        </span>
                       </div>
                     ))}
 
                     {order.catatan_tim && (
-                      <div className="flex items-start gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-canvas)] px-3 py-2 text-sm text-[var(--agf-ink)]">
-                        <MessageSquare
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--agf-ink-muted)]"
-                          aria-hidden="true"
-                        />
+                      <div className="flex items-center gap-1.5 rounded bg-[var(--agf-canvas)] px-2.5 py-1.5 text-xs text-[var(--agf-ink-muted)]">
+                        <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>
-                          <strong>Catatan tim:</strong> {order.catatan_tim}
+                          <strong className="text-[var(--agf-ink)]">Catatan tim:</strong>{" "}
+                          {order.catatan_tim}
                         </span>
                       </div>
                     )}
@@ -878,59 +800,50 @@ export function OrdersDashboard() {
 
                   {/* Pembayaran */}
                   <div className="lg:col-span-2">
-                    <p className="text-sm font-bold text-[var(--agf-ink-muted)] lg:hidden">
-                      Pembayaran
-                    </p>
-                    <p className="text-base font-bold text-[var(--agf-ink)]">
+                    <p className="text-sm font-bold text-[var(--agf-ink)]">
                       {formatRupiah(order.pembayaran.total)}
                     </p>
-                    <p className="text-sm text-[var(--agf-ink-muted)]">
+                    <p className="text-xs text-[var(--agf-ink-muted)]">
                       {order.pembayaran.metode}
                     </p>
                   </div>
 
                   {/* Penerima */}
                   <div className="lg:col-span-2">
-                    <p className="text-sm font-bold text-[var(--agf-ink-muted)] lg:hidden">
-                      Penerima
-                    </p>
-                    <p className="text-base font-bold text-[var(--agf-ink)]">
+                    <p className="text-sm font-bold text-[var(--agf-ink)]">
                       {order.penerima.kota}
                     </p>
-                    <p className="text-sm text-[var(--agf-ink-muted)]">
-                      {order.penerima.nama} · {order.penerima.hp}
+                    <p className="text-xs text-[var(--agf-ink-muted)]">
+                      {order.penerima.nama}
                     </p>
                   </div>
 
                   {/* Pengiriman */}
                   <div className="lg:col-span-1">
-                    <p className="text-sm font-bold text-[var(--agf-ink-muted)] lg:hidden">
-                      Pengiriman
-                    </p>
                     <p className="text-sm font-bold text-[var(--agf-ink)]">
-                      {order.pengiriman.ekspedisi ?? "Belum dipilih"}
+                      {order.pengiriman.ekspedisi ?? "—"}
                     </p>
-                    <p className="mt-0.5 break-all font-mono text-sm text-[var(--agf-ink-muted)]">
+                    <p className="truncate font-mono text-xs text-[var(--agf-ink-muted)]">
                       {order.pengiriman.resi ?? "Belum diatur"}
                     </p>
                   </div>
 
-                  {/* Waktu + Aksi Detail */}
-                  <div className="flex flex-col gap-2 lg:col-span-2 lg:items-end lg:text-right">
+                  {/* Waktu + ikon lihat detail */}
+                  <div className="flex items-center justify-between gap-2 lg:col-span-2 lg:justify-end lg:text-right">
                     <div>
-                      <p className="text-sm text-[var(--agf-ink-muted)]">
-                        Dibayar: <span className="text-[var(--agf-ink)]">{formatWib(order.waktu.dibayar)}</span>
+                      <p className="text-xs text-[var(--agf-ink-muted)]">
+                        Dibayar <span className="text-[var(--agf-ink)]">{formatWib(order.waktu.dibayar)}</span>
                       </p>
-                      <p className="text-sm font-bold text-[var(--agf-ink)]">
-                        Batas: {formatWib(order.batas_kirim)}
+                      <p className="text-xs text-[var(--agf-ink-muted)]">
+                        Batas <strong className="text-[var(--agf-ink)]">{formatWib(order.batas_kirim)}</strong>
                       </p>
                     </div>
                     <Link
                       href={`/staf/pesanan/${order.id}`}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3.5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
+                      aria-label={`Lihat detail pesanan ${order.id_asal}`}
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--agf-border)] text-[var(--agf-ink-muted)] hover:bg-[var(--agf-canvas)] hover:text-[var(--agf-ink)]"
                     >
-                      <span>Detail</span>
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      <Eye className="h-4 w-4" aria-hidden="true" />
                     </Link>
                   </div>
                 </div>
@@ -940,13 +853,13 @@ export function OrdersDashboard() {
         )}
 
         {/* Cursor pagination */}
-        {orders.length > 0 && (
-          <div className="flex items-center justify-between border-t border-[var(--agf-border)] px-5 py-4">
+        {orders.length > 0 && (ordersQuery.data?.next_cursor || cursor) && (
+          <div className="flex items-center justify-between border-t border-[var(--agf-border)] px-4 py-3">
             <button
               type="button"
               disabled={!cursor}
               onClick={() => setCursor(null)}
-              className="inline-flex h-12 items-center rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 text-base font-bold text-[var(--agf-ink)] disabled:opacity-45"
+              className="inline-flex h-9 items-center rounded-lg border border-[var(--agf-border)] px-4 text-sm font-bold text-[var(--agf-ink)] disabled:opacity-45"
             >
               Halaman pertama
             </button>
@@ -954,7 +867,7 @@ export function OrdersDashboard() {
               type="button"
               disabled={!ordersQuery.data?.next_cursor}
               onClick={() => setCursor(ordersQuery.data?.next_cursor ?? null)}
-              className="inline-flex h-12 items-center rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 text-base font-bold text-[var(--agf-ink)] disabled:opacity-45"
+              className="inline-flex h-9 items-center rounded-lg border border-[var(--agf-border)] px-4 text-sm font-bold text-[var(--agf-ink)] disabled:opacity-45"
             >
               Halaman berikutnya
             </button>
