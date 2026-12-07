@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  /* AGF Style Guide v1.0 Tokens */
+  --agf-canvas: #F9FAFB;
+  --agf-surface: #FFFFFF;
+  --agf-ink: #111827;
+  --agf-border: #E5E7EB;
+  --agf-cta: #0EA5E9;
+  --agf-cta-hover: #0369A1;
+  --agf-success: #10B981;
+  --agf-warning: #EAB308;
+  --agf-error: #EF4444;
+  --agf-accent: #C026D3;
+
+  /* Spacing scale (8pt) */
+  --space-008: 8px;
+  --space-016: 16px;
+  --space-024: 24px;
+  --space-032: 32px;
+  --space-040: 40px;
+  --space-056: 56px;
+  --space-072: 72px;
+  --space-080: 80px;
+  --space-096: 96px;
+  --space-120: 120px;
+
+  /* Typography */
+  --font-heading: "Poppins", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--agf-canvas);
+    color: var(--agf-ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--agf-cta);
+    outline-offset: 2px;
+  }
+}
