@@ -3,6 +3,7 @@
 import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
 import { AlertCircle, Camera, CameraOff, CheckCircle2, QrCode } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { demoScanResi } from "@/shared/demo/demo-store";
 
 function getAuthHeaders(): HeadersInit {
   if (typeof window === "undefined") return {};
@@ -44,47 +45,78 @@ export default function ScanResiMobilePage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/v1/shipments/scan", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify({
-          kode: trimmed,
-          lokasi,
-          scanned_at: new Date().toISOString(),
-        }),
-      });
-      const json = (await res.json()) as {
-        pesanan_id?: number;
-        status_sesudah?: string;
-        perubahan?: boolean;
-        error?: { code?: string; message?: string };
-      };
+      let handledByApi = false;
+      try {
+        const res = await fetch("/api/v1/shipments/scan", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...getAuthHeaders(),
+          },
+          body: JSON.stringify({
+            kode: trimmed,
+            lokasi,
+            scanned_at: new Date().toISOString(),
+          }),
+        });
+        if (res.status !== 401 && res.status < 500) {
+          handledByApi = true;
+          const json = (await res.json()) as {
+            pesanan_id?: number;
+            perubahan?: boolean;
+            error?: { code?: string; message?: string };
+          };
+          if (res.ok) {
+            setFeedback({
+              type: "success",
+              title: json.perubahan
+                ? `Pesanan #${json.pesanan_id} berubah ke Sudah Diresi`
+                : `Pesanan #${json.pesanan_id} sudah dipindai sebelumnya`,
+              detail: json.perubahan
+                ? "Status diperbarui otomatis. Lanjutkan ke proses packing."
+                : "Scan ulang bersifat idempoten; status tidak berubah.",
+            });
+            setKode("");
+          } else {
+            setFeedback({
+              type: "error",
+              title:
+                json.error?.code === "WRONG_CODE_TYPE"
+                  ? "Kode ini bukan QR resi"
+                  : "Gagal memindai resi",
+              detail:
+                json.error?.message ??
+                "Pastikan Anda memindai QR resi (AGF-RSI-...), bukan QR batch produksi.",
+            });
+          }
+        }
+      } catch {
+        handledByApi = false;
+      }
 
-      if (res.ok) {
-        setFeedback({
-          type: "success",
-          title: json.perubahan
-            ? `Pesanan #${json.pesanan_id} berubah ke Sudah Diresi`
-            : `Pesanan #${json.pesanan_id} sudah dipindai sebelumnya`,
-          detail: json.perubahan
-            ? "Status diperbarui otomatis. Lanjutkan ke proses packing."
-            : "Scan ulang bersifat idempoten; status tidak berubah.",
-        });
-        setKode("");
-      } else {
-        setFeedback({
-          type: "error",
-          title:
-            json.error?.code === "WRONG_CODE_TYPE"
-              ? "Kode ini bukan QR resi"
-              : "Gagal memindai resi",
-          detail:
-            json.error?.message ??
-            "Pastikan Anda memindai QR resi (AGF-RSI-...), bukan QR batch produksi.",
-        });
+      if (!handledByApi) {
+        const demoRes = demoScanResi(trimmed);
+        if (demoRes.ok) {
+          setFeedback({
+            type: "success",
+            title: demoRes.data.perubahan
+              ? `Pesanan #${demoRes.data.pesanan_id} berubah ke Sudah Diresi`
+              : `Pesanan #${demoRes.data.pesanan_id} sudah dipindai sebelumnya`,
+            detail: demoRes.data.perubahan
+              ? "Status diperbarui otomatis. Lanjutkan ke proses packing."
+              : "Scan ulang bersifat idempoten; status tidak berubah (UAT-08).",
+          });
+          setKode("");
+        } else {
+          setFeedback({
+            type: "error",
+            title:
+              demoRes.code === "WRONG_CODE_TYPE"
+                ? "Kode ini bukan QR resi"
+                : "Resi tidak ditemukan",
+            detail: demoRes.message,
+          });
+        }
       }
     } finally {
       setSubmitting(false);
@@ -135,19 +167,21 @@ export default function ScanResiMobilePage() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6">
       <div>
-        <p className="text-sm text-[var(--agf-ink)]">E-Commerce / Scan resi</p>
-        <h1 className="mt-1 text-2xl font-semibold text-[var(--agf-ink)]">
+        <p className="text-sm text-[var(--agf-ink-muted)]">
+          AGF / E-Commerce / <span className="font-bold text-[var(--agf-ink)]">Scan resi</span>
+        </p>
+        <h1 className="mt-1 text-3xl font-semibold text-[var(--agf-ink)]">
           Scan QR resi
         </h1>
-        <p className="mt-1 text-base text-[var(--agf-ink)]">
-          Dirancang untuk penggunaan satu tangan di HP. Hanya menerima QR resi (AGF-RSI-),
-          bukan QR batch produksi.
+        <p className="mt-1 text-base text-[var(--agf-ink-muted)]">
+          Dirancang untuk penggunaan satu tangan di HP. Menerima QR resi (AGF-RSI-) dan
+          menolak QR batch produksi (AGF-BCH-).
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-4 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6"
+        className="flex flex-col gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6 shadow-xs"
       >
         <div>
           <label
@@ -188,23 +222,23 @@ export default function ScanResiMobilePage() {
           disabled={submitting}
           className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-50"
         >
-          <QrCode className="h-6 w-6" aria-hidden="true" />
+          <QrCode className="h-5 w-5" aria-hidden="true" />
           <span>{submitting ? "Memproses…" : "Konfirmasi scan resi"}</span>
         </button>
 
         <button
           type="button"
           onClick={toggleCamera}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 text-base font-bold text-[var(--agf-ink)]"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 text-base font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
         >
           {cameraActive ? (
             <>
-              <CameraOff className="h-6 w-6" aria-hidden="true" />
+              <CameraOff className="h-5 w-5" aria-hidden="true" />
               <span>Tutup kamera</span>
             </>
           ) : (
             <>
-              <Camera className="h-6 w-6" aria-hidden="true" />
+              <Camera className="h-5 w-5" aria-hidden="true" />
               <span>Pindai lewat kamera HP</span>
             </>
           )}
@@ -219,15 +253,38 @@ export default function ScanResiMobilePage() {
               : "hidden"
           }
         />
+
+        {/* Tombol uji cepat prototype (UAT-08 & UAT-09) */}
+        <div className="flex flex-col gap-2 border-t border-[var(--agf-border)] pt-3">
+          <p className="text-sm font-bold text-[var(--agf-ink-muted)]">
+            Uji cepat prototype:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setKode("AGF-RSI-GSD-7F3C9A2B")}
+              className="min-h-[36px] rounded-full bg-[var(--agf-success-tint)] px-3 text-sm font-bold text-[var(--agf-ink)]"
+            >
+              Isi QR resi valid
+            </button>
+            <button
+              type="button"
+              onClick={() => setKode("AGF-BCH-20261207-01")}
+              className="min-h-[36px] rounded-full bg-[var(--agf-error-tint)] px-3 text-sm font-bold text-[var(--agf-ink)]"
+            >
+              Isi QR batch (ditolak)
+            </button>
+          </div>
+        </div>
       </form>
 
       {feedback && (
         <div
           role={feedback.type === "error" ? "alert" : "status"}
-          className={`flex items-start gap-3 rounded-lg border p-4 ${
+          className={`flex items-start gap-3 rounded-xl border p-4 ${
             feedback.type === "error"
-              ? "border-[var(--agf-error)] bg-[var(--agf-surface)]"
-              : "border-[var(--agf-success)] bg-[var(--agf-surface)]"
+              ? "border-[var(--agf-error)] bg-[var(--agf-error-tint)]"
+              : "border-[var(--agf-success)] bg-[var(--agf-success-tint)]"
           }`}
         >
           {feedback.type === "error" ? (

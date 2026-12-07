@@ -7,6 +7,7 @@ import type {
   KanalSimulasi,
   SimSkenario,
 } from "@/modules/channel-ingest/domain/entities";
+import { demoListRuns, demoRunSimulator } from "@/shared/demo/demo-store";
 
 const KANAL_OPTIONS: readonly KanalSimulasi[] = ["shopee", "tiktok", "tokopedia"];
 const SKENARIO_OPTIONS: readonly SimSkenario[] = [
@@ -46,6 +47,7 @@ export default function SimulatorKanalPage() {
   const [jumlah, setJumlah] = useState(5);
   const [seed, setSeed] = useState("42");
   const [running, setRunning] = useState(false);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     message: string;
@@ -54,9 +56,17 @@ export default function SimulatorKanalPage() {
   const runsQuery = useQuery<{ data: SimRunRow[] }>({
     queryKey: ["simulator-runs"],
     queryFn: async () => {
-      const res = await fetch("/api/v1/simulator/runs", { headers: getAuthHeaders() });
-      if (!res.ok) return { data: [] };
-      return (await res.json()) as { data: SimRunRow[] };
+      try {
+        const res = await fetch("/api/v1/simulator/runs", { headers: getAuthHeaders() });
+        if (res.ok) {
+          setIsDemoMode(false);
+          return (await res.json()) as { data: SimRunRow[] };
+        }
+      } catch {
+        // fallback ke demo store
+      }
+      setIsDemoMode(true);
+      return { data: demoListRuns() };
     },
   });
 
@@ -72,6 +82,22 @@ export default function SimulatorKanalPage() {
     setFeedback(null);
 
     try {
+      if (isDemoMode) {
+        const run = demoRunSimulator({
+          kanal,
+          tokoKode: tokoKode.trim(),
+          skenario,
+          jumlah: Number(jumlah),
+          seed: seed.trim() ? Number(seed) : 42,
+        });
+        setFeedback({
+          ok: true,
+          message: `Run #${run.id} selesai: ${run.jumlahBaru} baru, ${run.jumlahDuplikat} duplikat, ${run.jumlahTinjauan} tinjauan.`,
+        });
+        await runsQuery.refetch();
+        return;
+      }
+
       const res = await fetch("/api/v1/simulator/runs", {
         method: "POST",
         headers: {
@@ -117,11 +143,13 @@ export default function SimulatorKanalPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="text-sm text-[var(--agf-ink)]">E-Commerce / Simulator kanal</p>
-        <h1 className="mt-1 text-2xl font-semibold text-[var(--agf-ink)]">
+        <p className="text-sm text-[var(--agf-ink-muted)]">
+          AGF / E-Commerce / <span className="font-bold text-[var(--agf-ink)]">Simulator kanal</span>
+        </p>
+        <h1 className="mt-1 text-3xl font-semibold text-[var(--agf-ink)]">
           Simulator kanal pesanan
         </h1>
-        <p className="mt-1 text-base text-[var(--agf-ink)]">
+        <p className="mt-1 text-base text-[var(--agf-ink-muted)]">
           Hasilkan pesanan uji dari Shopee, TikTok, dan Tokopedia secara deterministik
           (hanya peran Owner dan Demo Tester).
         </p>
@@ -129,7 +157,7 @@ export default function SimulatorKanalPage() {
 
       <form
         onSubmit={handleRun}
-        className="grid grid-cols-1 gap-4 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6 md:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6 shadow-xs md:grid-cols-2 lg:grid-cols-3"
       >
         <div>
           <label
@@ -229,7 +257,7 @@ export default function SimulatorKanalPage() {
             disabled={running}
             className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-50"
           >
-            <Play className="h-6 w-6" aria-hidden="true" />
+            <Play className="h-5 w-5" aria-hidden="true" />
             <span>{running ? "Menyinkronkan…" : "Jalankan simulasi"}</span>
           </button>
         </div>
@@ -238,10 +266,10 @@ export default function SimulatorKanalPage() {
       {feedback && (
         <div
           role={feedback.ok ? "status" : "alert"}
-          className={`flex items-center gap-3 rounded-lg border p-4 ${
+          className={`flex items-center gap-3 rounded-xl border p-4 ${
             feedback.ok
-              ? "border-[var(--agf-success)] bg-[var(--agf-surface)]"
-              : "border-[var(--agf-error)] bg-[var(--agf-surface)]"
+              ? "border-[var(--agf-success)] bg-[var(--agf-success-tint)]"
+              : "border-[var(--agf-error)] bg-[var(--agf-error-tint)]"
           }`}
         >
           {feedback.ok ? (
@@ -255,12 +283,11 @@ export default function SimulatorKanalPage() {
               aria-hidden="true"
             />
           )}
-          <p className="text-base text-[var(--agf-ink)]">{feedback.message}</p>
+          <p className="text-base font-bold text-[var(--agf-ink)]">{feedback.message}</p>
         </div>
       )}
 
-      {/* Riwayat run */}
-      <section className="rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
+      <section className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6 shadow-xs">
         <div className="flex items-center gap-2">
           <FlaskConical className="h-6 w-6 text-[var(--agf-ink)]" aria-hidden="true" />
           <h2 className="text-xl font-semibold text-[var(--agf-ink)]">
@@ -269,7 +296,7 @@ export default function SimulatorKanalPage() {
         </div>
 
         {runs.length === 0 ? (
-          <p className="mt-4 text-base text-[var(--agf-ink)]">
+          <p className="mt-4 text-base text-[var(--agf-ink-muted)]">
             Belum ada riwayat run simulator. Jalankan skenario di atas untuk memulai.
           </p>
         ) : (
@@ -277,24 +304,24 @@ export default function SimulatorKanalPage() {
             {runs.map((run) => (
               <div
                 key={run.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--agf-border)] p-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-canvas)]/60 p-4"
               >
                 <div>
                   <p className="text-base font-bold text-[var(--agf-ink)]">
                     Run #{run.id} · {run.kanal.toUpperCase()} ({run.tokoKode})
                   </p>
-                  <p className="text-sm text-[var(--agf-ink)]">
+                  <p className="text-sm text-[var(--agf-ink-muted)]">
                     Skenario: {run.skenario} · Seed: {run.seed}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-success)] px-3 text-sm font-bold text-[var(--agf-ink)]">
+                  <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-success)] px-3.5 text-sm font-bold text-[var(--agf-ink)]">
                     Baru: {run.jumlahBaru}
                   </span>
-                  <span className="inline-flex h-9 items-center rounded-full border border-[var(--agf-border)] px-3 text-sm font-bold text-[var(--agf-ink)]">
+                  <span className="inline-flex h-9 items-center rounded-full border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3.5 text-sm font-bold text-[var(--agf-ink)]">
                     Duplikat: {run.jumlahDuplikat}
                   </span>
-                  <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-warning)] px-3 text-sm font-bold text-[var(--agf-ink)]">
+                  <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-warning)] px-3.5 text-sm font-bold text-[var(--agf-ink)]">
                     Tinjauan: {run.jumlahTinjauan}
                   </span>
                 </div>

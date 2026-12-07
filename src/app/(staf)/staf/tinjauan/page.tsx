@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import type { ReviewQueueItem } from "@/modules/sku-mapping/domain/types";
+import { demoListReviewQueue, demoResolveReview } from "@/shared/demo/demo-store";
+
+const SUGGESTED_SKUS = ["AGF-EC-BK-M", "AGF-SA-WH-L", "AGF-DR-EM-M"] as const;
 
 function getAuthHeaders(): HeadersInit {
   if (typeof window === "undefined") return {};
@@ -14,22 +17,39 @@ function getAuthHeaders(): HeadersInit {
 export default function AntreanTinjauanPage() {
   const [skuByReview, setSkuByReview] = useState<Record<number, string>>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
 
   const reviewQuery = useQuery<{ data: ReviewQueueItem[] }>({
     queryKey: ["review-queue"],
     queryFn: async () => {
-      const res = await fetch("/api/v1/review-queue", { headers: getAuthHeaders() });
-      if (!res.ok) return { data: [] };
-      return (await res.json()) as { data: ReviewQueueItem[] };
+      try {
+        const res = await fetch("/api/v1/review-queue", { headers: getAuthHeaders() });
+        if (res.ok) {
+          setIsDemoMode(false);
+          return (await res.json()) as { data: ReviewQueueItem[] };
+        }
+      } catch {
+        // fallback ke demo store
+      }
+      setIsDemoMode(true);
+      return { data: demoListReviewQueue() };
     },
   });
 
   async function handleResolve(item: ReviewQueueItem) {
     const sku = (skuByReview[item.id] ?? "").trim();
     if (!sku) {
-      setMessage("Masukkan kode SKU internal terlebih dahulu.");
+      setMessage("Masukkan atau pilih kode SKU internal terlebih dahulu.");
       return;
     }
+
+    if (isDemoMode) {
+      demoResolveReview(item.id, sku);
+      setMessage(`Tinjauan #${item.id} berhasil dipetakan ke ${sku}. Pesanan kini siap diatur pengirimannya.`);
+      await reviewQuery.refetch();
+      return;
+    }
+
     const res = await fetch(`/api/v1/review-queue/${item.id}/resolve`, {
       method: "POST",
       headers: {
@@ -59,31 +79,34 @@ export default function AntreanTinjauanPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="text-sm text-[var(--agf-ink)]">E-Commerce / Antrean tinjauan</p>
-        <h1 className="mt-1 text-2xl font-semibold text-[var(--agf-ink)]">
+        <p className="text-sm text-[var(--agf-ink-muted)]">
+          AGF / E-Commerce / <span className="font-bold text-[var(--agf-ink)]">Antrean tinjauan</span>
+        </p>
+        <h1 className="mt-1 text-3xl font-semibold text-[var(--agf-ink)]">
           Antrean tinjauan & pemetaan SKU
         </h1>
-        <p className="mt-1 text-base text-[var(--agf-ink)]">
-          Petakan SKU tak dikenal agar pesanan tertahan dapat segera diatur pengirimannya.
+        <p className="mt-1 text-base text-[var(--agf-ink-muted)]">
+          Petakan SKU tak dikenal agar pesanan tertahan dapat segera diatur pengirimannya tanpa
+          membuat pesanan baru.
         </p>
       </div>
 
       {message && (
         <div
           role="status"
-          className="rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4 text-base text-[var(--agf-ink)]"
+          className="rounded-xl border border-[var(--agf-success)] bg-[var(--agf-success-tint)] px-5 py-3.5 text-base font-bold text-[var(--agf-ink)]"
         >
           {message}
         </div>
       )}
 
       {items.length === 0 ? (
-        <section className="flex flex-col items-center gap-3 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 py-14 text-center">
+        <section className="flex flex-col items-center gap-3 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 py-16 text-center shadow-xs">
           <CheckCircle2 className="h-10 w-10 text-[var(--agf-success)]" aria-hidden="true" />
           <h2 className="text-xl font-semibold text-[var(--agf-ink)]">
             Tidak ada antrean tinjauan terbuka
           </h2>
-          <p className="text-base text-[var(--agf-ink)]">
+          <p className="text-base text-[var(--agf-ink-muted)]">
             Semua pesanan sudah terpetakan dan siap diproses di daftar pesanan.
           </p>
         </section>
@@ -92,21 +115,39 @@ export default function AntreanTinjauanPage() {
           {items.map((item) => (
             <article
               key={item.id}
-              className="flex flex-col justify-between gap-4 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6 md:flex-row md:items-end"
+              className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6 shadow-xs lg:flex-row lg:items-end"
             >
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex h-9 items-center gap-1 rounded-full bg-[var(--agf-warning)] px-4 text-sm font-bold text-[var(--agf-ink)]">
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--agf-warning)] px-3.5 text-sm font-bold text-[var(--agf-ink)]">
                     <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                     <span>{item.alasan}</span>
                   </span>
-                  <span className="text-sm font-bold text-[var(--agf-ink)]">
-                    {item.kanal.toUpperCase()} · {item.tokoKode}
+                  <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-ink)] px-3.5 text-sm font-bold text-[var(--agf-surface)]">
+                    {item.kanal.toUpperCase()}
+                  </span>
+                  <span className="text-sm font-bold text-[var(--agf-ink-muted)]">
+                    {item.tokoKode}
                   </span>
                 </div>
                 <p className="text-base font-bold text-[var(--agf-ink)]">
                   Pesanan {item.idAsal} · Listing: {item.listingIdAsal ?? "—"}
                 </p>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-sm text-[var(--agf-ink-muted)]">Pilih cepat:</span>
+                  {SUGGESTED_SKUS.map((sku) => (
+                    <button
+                      key={sku}
+                      type="button"
+                      onClick={() =>
+                        setSkuByReview((prev) => ({ ...prev, [item.id]: sku }))
+                      }
+                      className="inline-flex min-h-[36px] items-center rounded-full border border-[var(--agf-border)] bg-[var(--agf-canvas)] px-3 font-mono text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-tint)]"
+                    >
+                      {sku}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
