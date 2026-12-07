@@ -3,12 +3,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, FlaskConical, Play } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import {
-  KANAL_SIMULASI_LIST,
-  SIM_SKENARIO_LIST,
-  type KanalSimulasi,
-  type SimSkenario,
+import type {
+  KanalSimulasi,
+  SimSkenario,
 } from "@/modules/channel-ingest/domain/entities";
+
+const KANAL_OPTIONS: readonly KanalSimulasi[] = ["shopee", "tiktok", "tokopedia"];
+const SKENARIO_OPTIONS: readonly SimSkenario[] = [
+  "normal",
+  "duplikat",
+  "sku_tak_dikenal",
+  "batal",
+  "belum_dibayar",
+  "instant_sameday",
+  "konflik_payload",
+];
 
 interface SimRunRow {
   id: number;
@@ -135,7 +144,7 @@ export default function SimulatorKanalPage() {
             onChange={(e) => handleKanalChange(e.target.value as KanalSimulasi)}
             className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-base text-[var(--agf-ink)]"
           >
-            {KANAL_SIMULASI_LIST.map((k) => (
+            {KANAL_OPTIONS.map((k) => (
               <option key={k} value={k}>
                 {k.toUpperCase()}
               </option>
@@ -172,7 +181,7 @@ export default function SimulatorKanalPage() {
             onChange={(e) => setSkenario(e.target.value as SimSkenario)}
             className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-base text-[var(--agf-ink)]"
           >
-            {SIM_SKENARIO_LIST.map((s) => (
+            {SKENARIO_OPTIONS.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
