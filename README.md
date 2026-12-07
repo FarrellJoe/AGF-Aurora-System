@@ -51,10 +51,11 @@ docs/                     # PRD, Style Guide, keputusan, performa, hasil UAT, De
    npm install
    ```
 
-3. **Jalankan PostgreSQL 16 & migrasi Drizzle**:
+3. **Jalankan PostgreSQL 16, migrasi Drizzle, & seed data contoh**:
    ```bash
    docker compose up -d
    npm run db:migrate
+   npm run db:seed
    ```
 
 4. **Jalankan aplikasi**:
