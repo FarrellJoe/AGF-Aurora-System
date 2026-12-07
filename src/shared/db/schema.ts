@@ -392,3 +392,51 @@ export const catatanPesanan = pgTable(
   },
   (table) => [index("ix_catatan_pesanan_induk").on(table.pesananId)],
 );
+
+// === Tahap 4 · Fulfillment (Pengiriman & Retur Ringkas) ===
+
+export const pengiriman = pgTable(
+  "pengiriman",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    pesananId: bigint("pesanan_id", { mode: "number" })
+      .notNull()
+      .unique()
+      .references(() => pesanan.id, { onDelete: "restrict" }),
+    ekspedisiId: bigint("ekspedisi_id", { mode: "number" })
+      .notNull()
+      .references(() => ekspedisi.id, { onDelete: "restrict" }),
+    resi: varchar("resi", { length: 40 }).notNull().unique(),
+    status: varchar("status", { length: 20 }).notNull(),
+    resiTerbitAt: timestamp("resi_terbit_at", { withTimezone: true }),
+    pickupAt: timestamp("pickup_at", { withTimezone: true }),
+    selesaiAt: timestamp("selesai_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "chk_pengiriman_status",
+      sql`${table.status} IN ('menunggu_diresi','sudah_diresi','menunggu_pickup','dikirim','selesai','retur')`,
+    ),
+    index("ix_pengiriman_resi").on(table.resi),
+  ],
+);
+
+export const tiketRetur = pgTable(
+  "tiket_retur",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    pesananId: bigint("pesanan_id", { mode: "number" })
+      .notNull()
+      .references(() => pesanan.id, { onDelete: "restrict" }),
+    alasan: varchar("alasan", { length: 200 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("terbuka"),
+    dibuatOleh: bigint("dibuat_oleh", { mode: "number" }).references(() => pengguna.id, {
+      onDelete: "set null",
+    }),
+    dibuatAt: timestamp("dibuat_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("chk_tiket_retur_status", sql`${table.status} IN ('terbuka','diproses','selesai')`),
+    index("ix_tiket_retur_pesanan").on(table.pesananId),
+  ],
+);
