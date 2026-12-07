@@ -1,7 +1,8 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, QrCode } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
+import { AlertCircle, Camera, CameraOff, CheckCircle2, QrCode } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 function getAuthHeaders(): HeadersInit {
   if (typeof window === "undefined") return {};
@@ -20,10 +21,18 @@ export default function ScanResiMobilePage() {
   const [lokasi, setLokasi] = useState("meja_packing_1");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    const trimmed = kode.trim();
+  useEffect(() => {
+    return () => {
+      controlsRef.current?.stop();
+    };
+  }, []);
+
+  async function submitScanCode(rawCode: string) {
+    const trimmed = rawCode.trim();
     if (!trimmed) {
       setFeedback({
         type: "error",
@@ -80,6 +89,47 @@ export default function ScanResiMobilePage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function toggleCamera() {
+    if (cameraActive) {
+      controlsRef.current?.stop();
+      controlsRef.current = null;
+      setCameraActive(false);
+      return;
+    }
+    try {
+      setCameraActive(true);
+      const reader = new BrowserQRCodeReader();
+      if (!videoRef.current) return;
+      const controls = await reader.decodeFromVideoDevice(
+        undefined,
+        videoRef.current,
+        (result) => {
+          if (result) {
+            const text = result.getText();
+            setKode(text);
+            controls.stop();
+            controlsRef.current = null;
+            setCameraActive(false);
+            void submitScanCode(text);
+          }
+        },
+      );
+      controlsRef.current = controls;
+    } catch {
+      setCameraActive(false);
+      setFeedback({
+        type: "error",
+        title: "Kamera tidak tersedia",
+        detail: "Izinkan akses kamera browser atau gunakan input kode QR secara manual.",
+      });
+    }
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    await submitScanCode(kode);
   }
 
   return (
@@ -141,6 +191,34 @@ export default function ScanResiMobilePage() {
           <QrCode className="h-6 w-6" aria-hidden="true" />
           <span>{submitting ? "Memproses…" : "Konfirmasi scan resi"}</span>
         </button>
+
+        <button
+          type="button"
+          onClick={toggleCamera}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 text-base font-bold text-[var(--agf-ink)]"
+        >
+          {cameraActive ? (
+            <>
+              <CameraOff className="h-6 w-6" aria-hidden="true" />
+              <span>Tutup kamera</span>
+            </>
+          ) : (
+            <>
+              <Camera className="h-6 w-6" aria-hidden="true" />
+              <span>Pindai lewat kamera HP</span>
+            </>
+          )}
+        </button>
+
+        <video
+          ref={videoRef}
+          aria-label="Pratinjau kamera pemindai QR resi"
+          className={
+            cameraActive
+              ? "h-64 w-full rounded-lg border border-[var(--agf-border)] object-cover"
+              : "hidden"
+          }
+        />
       </form>
 
       {feedback && (

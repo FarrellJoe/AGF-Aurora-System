@@ -81,6 +81,9 @@ export function OrdersDashboard() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [syncing, setSyncing] = useState(false);
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [assignEkspedisi, setAssignEkspedisi] = useState("SPX_STANDARD");
+  const [assignFeedback, setAssignFeedback] = useState<string | null>(null);
 
   const summaryQuery = useQuery<OrderSummaryDto>({
     queryKey: ["orders-summary", kanal],
@@ -166,6 +169,37 @@ export function OrdersDashboard() {
       await Promise.all([summaryQuery.refetch(), ordersQuery.refetch()]);
     } finally {
       setSyncing(false);
+    }
+  }
+
+  async function handleAssignSubmit() {
+    if (selectedIds.size === 0) return;
+    const res = await fetch("/api/v1/shipments/assign", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": crypto.randomUUID(),
+        ...getAuthHeaders(),
+      },
+      body: JSON.stringify({
+        pesanan_ids: Array.from(selectedIds),
+        ekspedisi_kode: assignEkspedisi,
+      }),
+    });
+    const json = (await res.json().catch(() => null)) as {
+      ringkasan?: { berhasil: number; gagal: number };
+      error?: { message?: string };
+    } | null;
+
+    setAssignModalOpen(false);
+    if (res.ok && json?.ringkasan) {
+      setAssignFeedback(
+        `Atur pengiriman selesai: ${json.ringkasan.berhasil} berhasil, ${json.ringkasan.gagal} gagal.`,
+      );
+      setSelectedIds(new Set());
+      await Promise.all([summaryQuery.refetch(), ordersQuery.refetch()]);
+    } else {
+      setAssignFeedback(json?.error?.message ?? "Gagal mengatur pengiriman.");
     }
   }
 
@@ -413,6 +447,7 @@ export function OrdersDashboard() {
           {/* Satu CTA utama per area: Cyan + teks Ink, tinggi 48px */}
           <button
             type="button"
+            onClick={() => setAssignModalOpen(true)}
             disabled={selectedIds.size === 0 || status !== "diproses_admin"}
             className="inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-50"
           >
@@ -436,6 +471,63 @@ export function OrdersDashboard() {
           Menampilkan {orders.length} pesanan · batas kirim terdekat dulu
         </p>
       </div>
+
+      {assignFeedback && (
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4 text-base text-[var(--agf-ink)]"
+        >
+          {assignFeedback}
+        </div>
+      )}
+
+      {assignModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pilih ekspedisi untuk atur pengiriman"
+          className="flex flex-wrap items-end justify-between gap-4 rounded-lg border-2 border-[var(--agf-cta)] bg-[var(--agf-surface)] p-6"
+        >
+          <div>
+            <label
+              htmlFor="assign-eksp-select"
+              className="mb-1 block text-sm font-bold text-[var(--agf-ink)]"
+            >
+              Ekspedisi untuk {selectedIds.size} pesanan terpilih
+            </label>
+            <select
+              id="assign-eksp-select"
+              value={assignEkspedisi}
+              onChange={(e) => setAssignEkspedisi(e.target.value)}
+              className="h-14 w-72 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-base text-[var(--agf-ink)]"
+            >
+              {EKSPEDISI_OPTIONS.filter(
+                (e) => e.value !== "" && e.value !== "INSTANT_SAMEDAY",
+              ).map((e) => (
+                <option key={e.value} value={e.value}>
+                  {e.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setAssignModalOpen(false)}
+              className="inline-flex h-12 items-center rounded-lg border border-[var(--agf-border)] px-6 text-base font-bold text-[var(--agf-ink)]"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleAssignSubmit}
+              className="inline-flex h-12 items-center rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white"
+            >
+              Terbitkan resi uji
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Daftar kartu pesanan atau empty state */}
       {orders.length === 0 ? (
@@ -480,9 +572,12 @@ export function OrdersDashboard() {
                   <span className="text-sm font-bold text-[var(--agf-ink)]">
                     {order.toko.nama}
                   </span>
-                  <span className="font-mono text-sm text-[var(--agf-ink)]">
+                  <Link
+                    href={`/staf/pesanan/${order.id}`}
+                    className="font-mono text-sm font-bold text-[var(--agf-ink)] underline"
+                  >
                     {order.id_asal}
-                  </span>
+                  </Link>
                   {order.ada_tinjauan_terbuka && (
                     <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-warning)] px-4 text-sm font-bold text-[var(--agf-ink)]">
                       Perlu tinjauan SKU
