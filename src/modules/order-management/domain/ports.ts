@@ -90,6 +90,13 @@ export interface OrderRepository {
     isi: string;
     now: Date;
   }): Promise<{ id: number; dibuatAt: Date }>;
+  createReturnTicketTransaction?(input: {
+    pesananId: number;
+    alasan: string;
+    pelakuId: number;
+    expectedVersi: number;
+    now: Date;
+  }): Promise<{ ticketId: number; versiBaru: number }>;
   writeAudit(entry: {
     pelakuId: number;
     aksi: string;

@@ -252,6 +252,58 @@ export class OrderService {
     };
   }
 
+  async createReturnTicket(
+    actor: AuthenticatedActor,
+    input: { pesananId: number; alasan: string; versi: number },
+  ): Promise<{
+    tiket_id: number;
+    pesanan_id: number;
+    status: "retur";
+    versi_baru: number;
+  }> {
+    assertHasRole(actor, ["owner", "sales_admin"]);
+
+    const record = await this.repo.findOrderDetailById(input.pesananId);
+    if (!record) {
+      throw Errors.notFound("Pesanan tidak ditemukan.");
+    }
+    assertTokoAccess(actor, record.tokoId, "not_found");
+
+    if (record.status !== "dikirim") {
+      throw Errors.validationFailed(
+        `Retur hanya dapat diajukan untuk pesanan berstatus 'dikirim', saat ini '${record.status}'.`,
+      );
+    }
+
+    if (!this.repo.createReturnTicketTransaction) {
+      throw new Error("Repository tidak mendukung pembuatan tiket retur.");
+    }
+
+    const now = this.clock.now();
+    const { ticketId, versiBaru } = await this.repo.createReturnTicketTransaction({
+      pesananId: input.pesananId,
+      alasan: input.alasan.trim(),
+      pelakuId: actor.penggunaId,
+      expectedVersi: input.versi,
+      now,
+    });
+
+    await this.repo.writeAudit({
+      pelakuId: actor.penggunaId,
+      aksi: "order.return_created",
+      ref: `pesanan:${input.pesananId}`,
+      perubahan: { tiket_id: ticketId, alasan: input.alasan.trim() },
+      waktu: now,
+    });
+
+    return {
+      tiket_id: ticketId,
+      pesanan_id: input.pesananId,
+      status: "retur",
+      versi_baru: versiBaru,
+    };
+  }
+
   private toOrderCardDto(
     row: RawOrderRecord,
     now: Date,

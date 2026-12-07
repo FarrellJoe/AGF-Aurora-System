@@ -10,8 +10,10 @@ import {
   pengguna,
   pesanan,
   statusLog,
+  tiketRetur,
   toko,
 } from "@/shared/db/schema";
+import { Errors } from "@/shared/errors/app-error";
 import type {
   OrderListQueryInput,
   OrderRepository,
@@ -418,6 +420,59 @@ export class DrizzleOrderRepository implements OrderRepository {
 
     if (!created) throw new Error("Gagal menyimpan catatan pesanan.");
     return created;
+  }
+
+  async createReturnTicketTransaction(input: {
+    pesananId: number;
+    alasan: string;
+    pelakuId: number;
+    expectedVersi: number;
+    now: Date;
+  }): Promise<{ ticketId: number; versiBaru: number }> {
+    return this.db.transaction(async (tx) => {
+      const updated = await tx
+        .update(pesanan)
+        .set({
+          status: "retur",
+          versi: sql`${pesanan.versi} + 1`,
+          diubahAt: input.now,
+        })
+        .where(
+          and(
+            eq(pesanan.id, input.pesananId),
+            eq(pesanan.versi, input.expectedVersi),
+            eq(pesanan.status, "dikirim"),
+          ),
+        )
+        .returning({ versi: pesanan.versi });
+
+      if (!updated[0]) {
+        throw Errors.versionConflict(input.expectedVersi, input.expectedVersi + 1);
+      }
+
+      const [ticket] = await tx
+        .insert(tiketRetur)
+        .values({
+          pesananId: input.pesananId,
+          alasan: input.alasan,
+          status: "terbuka",
+          dibuatOleh: input.pelakuId,
+          dibuatAt: input.now,
+        })
+        .returning({ id: tiketRetur.id });
+
+      await tx.insert(statusLog).values({
+        pesananId: input.pesananId,
+        pelakuId: input.pelakuId,
+        dariStatus: "dikirim",
+        keStatus: "retur",
+        sumber: "staf",
+        alasan: input.alasan,
+        waktu: input.now,
+      });
+
+      return { ticketId: ticket?.id ?? 0, versiBaru: updated[0].versi };
+    });
   }
 
   async writeAudit(entry: {
