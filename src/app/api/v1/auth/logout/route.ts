@@ -1,0 +1,20 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getAuthService } from "@/modules/auth-access/services/factory";
+import {
+  clearRefreshCookie,
+  REFRESH_COOKIE_NAME,
+} from "@/modules/auth-access/services/http-auth";
+import { errorResponse } from "@/shared/http/response";
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  try {
+    const refreshToken = request.cookies.get(REFRESH_COOKIE_NAME)?.value ?? null;
+    await getAuthService().logout(refreshToken);
+
+    const response = NextResponse.json({ status: "keluar" }, { status: 200 });
+    clearRefreshCookie(response);
+    return response;
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
