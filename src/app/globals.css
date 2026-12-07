@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* AGF Style Guide v1.0 Tokens */
+  /* AGF Style Guide v1.0 — Core Palette (50/30/20) */
   --agf-canvas: #F9FAFB;
   --agf-surface: #FFFFFF;
   --agf-ink: #111827;
@@ -12,6 +12,14 @@
   --agf-warning: #EAB308;
   --agf-error: #EF4444;
   --agf-accent: #C026D3;
+
+  /* Derived Tints & Muted Ink (computed purely from AGF tokens, no extra hex) */
+  --agf-ink-muted: color-mix(in srgb, var(--agf-ink) 64%, var(--agf-surface));
+  --agf-cta-tint: color-mix(in srgb, var(--agf-cta) 12%, var(--agf-surface));
+  --agf-success-tint: color-mix(in srgb, var(--agf-success) 14%, var(--agf-surface));
+  --agf-warning-tint: color-mix(in srgb, var(--agf-warning) 18%, var(--agf-surface));
+  --agf-error-tint: color-mix(in srgb, var(--agf-error) 10%, var(--agf-surface));
+  --agf-accent-tint: color-mix(in srgb, var(--agf-accent) 12%, var(--agf-surface));
 
   /* Spacing scale (8pt) */
   --space-008: 8px;
@@ -48,7 +56,8 @@
   h6 {
     font-family: var(--font-heading);
     font-weight: 600;
-    line-height: 1.1;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
   }
 
   :focus-visible {
