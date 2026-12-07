@@ -1,0 +1,38 @@
+# Catatan Keputusan Teknis & Arsitektur (`docs/keputusan.md`)
+
+Dokumen ini mencatat seluruh keputusan teknis, penyesuaian skema, dan resolusi ambiguitas dari [PRD_Omnichannel_Pesanan_AGF.md](file:///d:/project-agf/docs/PRD_Omnichannel_Pesanan_AGF.md) beserta alasannya.
+
+---
+
+## K-01 · Struktur Repositori dan Strategi URL (Multi-Sistem Internal + Website Eksternal)
+- **Keputusan**: Menggunakan **satu repositori Next.js (App Router)** di root `d:\project-agf` dengan pemisahan route group:
+  - `src/app/(storefront)/` untuk website eksternal publik (URL root `/`, `/produk`, `/lacak`, dll.).
+  - `src/app/(staf)/staf/...` untuk sistem internal staf (mis. `/staf/pesanan`, `/staf/tinjauan`, `/staf/scan`, `/staf/simulator`, dan modul internal mendatang seperti `/staf/gudang`, `/staf/produksi`, `/staf/keuangan`).
+  - `src/app/api/v1/` untuk seluruh REST API versi 1.
+- **Alasan**:
+  - Satu codebase memudahkan berbagi design system AGF, komponen UI, tipe TypeScript, dan skema Drizzle tanpa duplikasi.
+  - Secara produksi nanti, **1 domain terpisah (subdomain) lebih aman daripada 1 link publik bercampur**: misalnya `agf.id` (storefront) dan `app.agf.id` (staf internal, sesuai Base URL di PRD Bagian 12: `https://app.agf.id/api/v1`). Dengan struktur route group Next.js ini, di lokal cukup 1 server (`localhost:3000/` dan `localhost:3000/staf/...`), dan saat deploy ke produksi dapat langsung dipetakan ke dua subdomain lewat Next.js middleware/reverse proxy tanpa membongkar kode.
+
+## K-02 · Skema Tabel Tambahan & Penyesuaian dari PRD Bagian 8.1
+Atas persetujuan pemilik proyek, tabel pendukung berikut ditambahkan agar seluruh FR/NFR dapat dijalankan secara konsisten di PostgreSQL 16:
+1. **`login_attempts`** (Tahap 1): Mencatat stempel waktu login gagal per akun untuk menegakkan rate limit 5 percobaan gagal per 15 menit (PRD 11.5).
+2. **`idempotency_keys`** (Tahap 1): Implementasi `IdempotencyStore` persisten untuk header `Idempotency-Key` pada seluruh endpoint tulis (PRD Bagian 12 & NFR-01).
+3. **`pengguna.nama`**: Ditambahkan kolom `nama VARCHAR(120) NOT NULL DEFAULT ''` pada tabel `pengguna` agar klaim JWT `nama` (PRD 11.1) bersumber langsung dari database.
+4. **Partial Unique Index `uq_penugasan_global_peran`**: Ditambahkan di `penugasan_peran (pengguna_id, peran) WHERE toko_id IS NULL` karena `UNIQUE (pengguna_id, peran, toko_id)` di PostgreSQL memperlakukan nilai `NULL` sebagai berbeda.
+5. *(Direncanakan untuk Tahap 2–5)*: `pemetaan_status_kanal` (FR-2.4), pengaturan SLA batas kirim (FR-6.2), tiket retur ringkas (`POST /returns`, FR-6.4), dan notifikasi dalam aplikasi (FR-7.1).
+
+## K-03 · Resolusi Kontradiksi Minor di PRD
+1. **Tipe kolom terenkripsi `pesanan`**: Mengikuti PRD Bagian 8.1 — `nama_penerima_enc`, `hp_enc`, dan `alamat_enc` bertipe `BYTEA` (menyimpan format `key_id | nonce | authTag | ciphertext`), bukan `VARCHAR` seperti pada diagram ERD.
+2. **`antrean_tinjauan`**: Mengikuti PRD Bagian 8.1 (`baris_id` nullable + `pesanan_id` NOT NULL) disertai partial unique index tambahan pada `(pesanan_id, alasan) WHERE baris_id IS NULL AND status = 'terbuka'` agar konflik level pesanan tidak ganda.
+3. **`status_log.sumber`**: Mengikuti PRD Bagian 8.1 (`'staf'`, `'simulator'`, `'sistem'`), sehingga ingest dari simulator dicatat dengan `sumber = 'simulator'`.
+4. **Pencarian nama pembeli terenkripsi (FR-4.4 vs NFR-04)**: Akan menggunakan kolom **blind index** (`nama_penerima_bidx` berupa array/token HMAC-SHA256 ter-normalisasi dengan kunci terpisah `BLIND_INDEX_KEY_HEX`) pada Tahap 2/3 agar pencarian ≤ 1 detik pada 10.000 pesanan tanpa pernah menyimpan plaintext.
+5. **Retry kegagalan adapter (NFR-06 vs UAT-14)**: Mengikuti UAT-14 & backoff NFR-06 dengan parameter konfigurabel (default **3 kali retry** setelah percobaan awal = 1s, 2s, 4s, dapat dinaikkan hingga 5 via konfigurasi).
+6. **Format resi uji & QR batch**: Resi uji memakai prefix `AGF-RSI-<KODE_EKSP>-<ID>` (mudah dibedakan dari resi nyata), dan QR batch produksi memakai prefix `AGF-BCH-...` yang ditolak di endpoint scan resi dengan `422 WRONG_CODE_TYPE`.
+7. **Notifikasi WhatsApp internal (FR-7.2)**: Diimplementasikan melalui port `NotificationSender` dengan **adapter simulator/log** (tanpa koneksi ke WhatsApp Business API sungguhan).
+8. **Mutasi stok keluar saat pickup (FR-5.6)**: Diimplementasikan lewat port `InventoryWriter` / stub idempoten di modul `inventory` sehingga tidak menulis langsung ke tabel modul lain dan menjaga batas arsitektur hexagonal.
+9. **Dekripsi PII di `GET /orders/{order_id}` (UAT-13 & 11.2)**: Respons daftar & detail default ter-mask; dekripsi penuh hanya untuk peran berhak (`owner`, `sales_admin`, `fulfillment`) melalui parameter eksplisit `?reveal_pii=true` dan wajib menulis entri `audit`.
+10. **Visual UI**: Tata letak mengikuti screenshot modul E-Commerce > Pesanan; seluruh warna, tipografi (Poppins SemiBold + Inter), ukuran tombol (48 px), input (56 px), badge (36 px), dan spacing (8 pt) mengikuti Style Guide AGF v1.0, dengan dukungan 3 kanal (Shopee, TikTok, Tokopedia).
+
+## K-04 · Infrastruktur Database Lokal
+- Disediakan [docker-compose.yml](file:///d:/project-agf/docker-compose.yml) dengan image `postgres:16-alpine` (zona waktu `UTC`) serta [.env.example](file:///d:/project-agf/.env.example) tanpa kredensial produksi.
+- Untuk pengujian otomatis (`npm test`), layanan domain & use case diuji melalui port hexagonal dengan in-memory repository agar dapat berjalan cepat dan deterministik di lingkungan tanpa Docker aktif, sementara migrasi Drizzle SQL tetap dihasilkan dan siap dijalankan ke PostgreSQL 16.
