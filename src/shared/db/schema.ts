@@ -4,15 +4,24 @@ import {
   boolean,
   char,
   check,
+  customType,
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
+  text,
   timestamp,
   unique,
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
 
 export const toko = pgTable(
   "toko",
@@ -137,4 +146,249 @@ export const idempotencyKeys = pgTable(
     dibuatAt: timestamp("dibuat_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("ix_idempotency_dibuat").on(table.dibuatAt)],
+);
+
+// === Tahap 2 · Ingest, Deduplikasi, dan Pemetaan SKU ===
+
+export const item = pgTable("item", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  sku: varchar("sku", { length: 40 }).notNull().unique(),
+  nama: varchar("nama", { length: 120 }).notNull(),
+});
+
+export const skuMapping = pgTable(
+  "sku_mapping",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    tokoId: bigint("toko_id", { mode: "number" })
+      .notNull()
+      .references(() => toko.id, { onDelete: "cascade" }),
+    listingIdAsal: varchar("listing_id_asal", { length: 80 }).notNull(),
+    itemId: bigint("item_id", { mode: "number" })
+      .notNull()
+      .references(() => item.id, { onDelete: "restrict" }),
+    aktif: boolean("aktif").notNull().default(true),
+  },
+  (table) => [
+    unique("uq_sku_mapping_toko_listing").on(table.tokoId, table.listingIdAsal),
+  ],
+);
+
+export const pemetaanStatusKanal = pgTable(
+  "pemetaan_status_kanal",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    kanal: varchar("kanal", { length: 20 }).notNull(),
+    statusKanal: varchar("status_kanal", { length: 60 }).notNull(),
+    statusInternal: varchar("status_internal", { length: 24 }).notNull(),
+  },
+  (table) => [
+    unique("uq_pemetaan_status_kanal").on(table.kanal, table.statusKanal),
+    check(
+      "chk_pemetaan_kanal",
+      sql`${table.kanal} IN ('shopee','tiktok','tokopedia','wa')`,
+    ),
+    check(
+      "chk_pemetaan_status_internal",
+      sql`${table.statusInternal} IN ('belum_dibayar','diproses_admin','menunggu_diresi','sudah_diresi','menunggu_pickup','dikirim','selesai','retur','dibatalkan')`,
+    ),
+  ],
+);
+
+export const simRun = pgTable(
+  "sim_run",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    tokoId: bigint("toko_id", { mode: "number" })
+      .notNull()
+      .references(() => toko.id, { onDelete: "restrict" }),
+    dipicuOleh: bigint("dipicu_oleh", { mode: "number" })
+      .notNull()
+      .references(() => pengguna.id, { onDelete: "restrict" }),
+    skenario: varchar("skenario", { length: 40 }).notNull(),
+    seed: integer("seed").notNull(),
+    jumlahBaru: integer("jumlah_baru").notNull().default(0),
+    jumlahDuplikat: integer("jumlah_duplikat").notNull().default(0),
+    jumlahTinjauan: integer("jumlah_tinjauan").notNull().default(0),
+    jumlahGagal: integer("jumlah_gagal").notNull().default(0),
+    status: varchar("status", { length: 16 }).notNull().default("berjalan"),
+    mulaiAt: timestamp("mulai_at", { withTimezone: true }).notNull().defaultNow(),
+    selesaiAt: timestamp("selesai_at", { withTimezone: true }),
+  },
+  (table) => [
+    check("chk_sim_run_status", sql`${table.status} IN ('berjalan','selesai','gagal')`),
+    uniqueIndex("uq_sim_run_berjalan_toko")
+      .on(table.tokoId)
+      .where(sql`${table.status} = 'berjalan'`),
+  ],
+);
+
+export const ingestEvent = pgTable(
+  "ingest_event",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    runId: bigint("run_id", { mode: "number" }).references(() => simRun.id, {
+      onDelete: "set null",
+    }),
+    tokoId: bigint("toko_id", { mode: "number" })
+      .notNull()
+      .references(() => toko.id, { onDelete: "restrict" }),
+    idAsal: varchar("id_asal", { length: 80 }).notNull(),
+    payloadHash: char("payload_hash", { length: 64 }).notNull(),
+    payload: jsonb("payload").notNull(),
+    hasil: varchar("hasil", { length: 16 }).notNull(),
+    diterimaAt: timestamp("diterima_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("uq_ingest_event_toko_asal_hash").on(
+      table.tokoId,
+      table.idAsal,
+      table.payloadHash,
+    ),
+    check(
+      "chk_ingest_event_hasil",
+      sql`${table.hasil} IN ('baru','duplikat','konflik','tinjauan','gagal')`,
+    ),
+  ],
+);
+
+export const pesanan = pgTable(
+  "pesanan",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    tokoId: bigint("toko_id", { mode: "number" })
+      .notNull()
+      .references(() => toko.id, { onDelete: "restrict" }),
+    simRunId: bigint("sim_run_id", { mode: "number" }).references(() => simRun.id, {
+      onDelete: "set null",
+    }),
+    idAsal: varchar("id_asal", { length: 80 }).notNull(),
+    status: varchar("status", { length: 24 }).notNull(),
+    namaPenerimaEnc: bytea("nama_penerima_enc").notNull(),
+    hpEnc: bytea("hp_enc").notNull(),
+    alamatEnc: bytea("alamat_enc").notNull(),
+    namaPenerimaBidx: text("nama_penerima_bidx")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    kota: varchar("kota", { length: 80 }).notNull(),
+    ekspedisiDiminta: varchar("ekspedisi_diminta", { length: 32 }),
+    total: numeric("total", { precision: 16, scale: 2 }).notNull(),
+    metodeBayar: varchar("metode_bayar", { length: 16 }).notNull(),
+    waktuOrder: timestamp("waktu_order", { withTimezone: true }).notNull(),
+    waktuBayar: timestamp("waktu_bayar", { withTimezone: true }),
+    batasKirim: timestamp("batas_kirim", { withTimezone: true }),
+    versi: integer("versi").notNull().default(1),
+    dibuatAt: timestamp("dibuat_at", { withTimezone: true }).notNull().defaultNow(),
+    diubahAt: timestamp("diubah_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("uq_pesanan_toko_id_asal").on(table.tokoId, table.idAsal),
+    check(
+      "chk_pesanan_status",
+      sql`${table.status} IN ('belum_dibayar','diproses_admin','menunggu_diresi','sudah_diresi','menunggu_pickup','dikirim','selesai','retur','dibatalkan')`,
+    ),
+    index("ix_pesanan_toko_waktu").on(table.tokoId, sql`${table.waktuOrder} DESC`),
+    index("ix_pesanan_status_batas").on(table.status, table.batasKirim),
+  ],
+);
+
+export const barisPesanan = pgTable(
+  "baris_pesanan",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    pesananId: bigint("pesanan_id", { mode: "number" })
+      .notNull()
+      .references(() => pesanan.id, { onDelete: "cascade" }),
+    itemId: bigint("item_id", { mode: "number" }).references(() => item.id, {
+      onDelete: "restrict",
+    }),
+    listingIdAsal: varchar("listing_id_asal", { length: 80 }).notNull(),
+    qty: integer("qty").notNull(),
+    harga: numeric("harga", { precision: 16, scale: 2 }).notNull(),
+    statusPemetaan: varchar("status_pemetaan", { length: 16 }).notNull(),
+  },
+  (table) => [
+    check("chk_baris_qty_pos", sql`${table.qty} > 0`),
+    check("chk_baris_harga_nonneg", sql`${table.harga} >= 0`),
+    check(
+      "chk_baris_status_pemetaan",
+      sql`${table.statusPemetaan} IN ('terpetakan','tinjauan')`,
+    ),
+    index("ix_baris_pesanan_induk").on(table.pesananId),
+  ],
+);
+
+export const statusLog = pgTable(
+  "status_log",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    pesananId: bigint("pesanan_id", { mode: "number" })
+      .notNull()
+      .references(() => pesanan.id, { onDelete: "restrict" }),
+    pelakuId: bigint("pelaku_id", { mode: "number" }).references(() => pengguna.id, {
+      onDelete: "set null",
+    }),
+    dariStatus: varchar("dari_status", { length: 24 }),
+    keStatus: varchar("ke_status", { length: 24 }).notNull(),
+    sumber: varchar("sumber", { length: 16 }).notNull(),
+    alasan: varchar("alasan", { length: 200 }),
+    waktu: timestamp("waktu", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "chk_status_log_sumber",
+      sql`${table.sumber} IN ('staf','simulator','sistem')`,
+    ),
+    index("ix_status_log_pesanan").on(table.pesananId, table.waktu),
+  ],
+);
+
+export const antreanTinjauan = pgTable(
+  "antrean_tinjauan",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    barisId: bigint("baris_id", { mode: "number" }).references(() => barisPesanan.id, {
+      onDelete: "cascade",
+    }),
+    pesananId: bigint("pesanan_id", { mode: "number" })
+      .notNull()
+      .references(() => pesanan.id, { onDelete: "cascade" }),
+    alasan: varchar("alasan", { length: 40 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("terbuka"),
+    diselesaikanOleh: bigint("diselesaikan_oleh", { mode: "number" }).references(
+      () => pengguna.id,
+      { onDelete: "set null" },
+    ),
+    diselesaikanAt: timestamp("diselesaikan_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "chk_tinjauan_alasan",
+      sql`${table.alasan} IN ('sku_tak_dikenal','konflik_payload','status_tak_dikenal','harga_tidak_valid')`,
+    ),
+    check("chk_tinjauan_status", sql`${table.status} IN ('terbuka','selesai')`),
+    uniqueIndex("uq_tinjauan_terbuka")
+      .on(table.barisId)
+      .where(sql`${table.status} = 'terbuka'`),
+    uniqueIndex("uq_tinjauan_pesanan_terbuka")
+      .on(table.pesananId, table.alasan)
+      .where(sql`${table.barisId} IS NULL AND ${table.status} = 'terbuka'`),
+  ],
+);
+
+export const catatanPesanan = pgTable(
+  "catatan_pesanan",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    pesananId: bigint("pesanan_id", { mode: "number" })
+      .notNull()
+      .references(() => pesanan.id, { onDelete: "cascade" }),
+    penulisId: bigint("penulis_id", { mode: "number" })
+      .notNull()
+      .references(() => pengguna.id, { onDelete: "restrict" }),
+    isi: varchar("isi", { length: 500 }).notNull(),
+    dibuatAt: timestamp("dibuat_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("ix_catatan_pesanan_induk").on(table.pesananId)],
 );
