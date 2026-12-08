@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useState } from "react";
+import { ChannelBadge } from "@/components/ui/channel-badge";
 import type { ReviewQueueItem } from "@/modules/sku-mapping/domain/types";
 import { demoListReviewQueue, demoResolveReview } from "@/shared/demo/demo-store";
 
@@ -123,9 +124,7 @@ export default function AntreanTinjauanPage() {
                     <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                     <span>{item.alasan}</span>
                   </span>
-                  <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-ink)] px-3.5 text-sm font-bold text-[var(--agf-surface)]">
-                    {item.kanal.toUpperCase()}
-                  </span>
+                  <ChannelBadge kanal={item.kanal} size="md" />
                   <span className="text-sm font-bold text-[var(--agf-ink-muted)]">
                     {item.tokoKode}
                   </span>

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useState, type FormEvent } from "react";
+import { ChannelBadge } from "@/components/ui/channel-badge";
 import type { OrderDetailDto } from "@/modules/order-management/domain/types";
 import {
   demoAddNote,
@@ -163,9 +164,7 @@ export default function OrderDetailPage() {
             <h1 className="text-3xl font-semibold text-[var(--agf-ink)]">
               {order.id_asal}
             </h1>
-            <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-ink)] px-3.5 text-sm font-bold text-[var(--agf-surface)]">
-              {order.kanal.toUpperCase()}
-            </span>
+            <ChannelBadge kanal={order.kanal} size="md" />
             <span className="inline-flex h-9 items-center rounded-full bg-[var(--agf-success-tint)] px-3.5 text-sm font-bold text-[var(--agf-ink)]">
               {order.status_label}
             </span>

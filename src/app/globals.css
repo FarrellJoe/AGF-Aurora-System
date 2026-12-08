@@ -21,6 +21,11 @@
   --agf-error-tint: color-mix(in srgb, var(--agf-error) 10%, var(--agf-surface));
   --agf-accent-tint: color-mix(in srgb, var(--agf-accent) 12%, var(--agf-surface));
 
+  /* Channel Brand Tokens (Shopee Orange, TikTok Black, Tokopedia Green) */
+  --channel-shopee: #EE4D2D;
+  --channel-tiktok: #111827;
+  --channel-tokopedia: #03AC0E;
+
   /* Spacing scale (8pt) */
   --space-008: 8px;
   --space-016: 16px;

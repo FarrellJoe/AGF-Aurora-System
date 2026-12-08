@@ -30,6 +30,7 @@ import {
   demoListOrders,
   demoRunSimulator,
 } from "@/shared/demo/demo-store";
+import { ChannelBadge, ChannelIcon } from "@/components/ui/channel-badge";
 import { cn } from "@/shared/utils/cn";
 
 const MARKETPLACE_OPTIONS = [
@@ -466,6 +467,7 @@ export function OrdersDashboard() {
                     : "bg-[var(--agf-canvas)] text-[var(--agf-ink)] hover:bg-[var(--agf-border)]/60",
                 )}
               >
+                {opt.value && <ChannelIcon kanal={opt.value} />}
                 <span>{opt.label}</span>
                 {facets && (
                   <span className={active ? "opacity-80" : "text-[var(--agf-ink-muted)]"}>
@@ -726,9 +728,7 @@ export function OrdersDashboard() {
                       onChange={() => toggleSelectOrder(order.id)}
                       className="h-4 w-4"
                     />
-                    <span className="inline-flex h-6 items-center rounded bg-[var(--agf-ink)] px-2 text-xs font-bold text-[var(--agf-surface)]">
-                      {order.kanal.toUpperCase()}
-                    </span>
+                    <ChannelBadge kanal={order.kanal} size="sm" />
                     <span className="text-sm font-bold text-[var(--agf-ink)]">
                       {order.toko.nama}
                     </span>

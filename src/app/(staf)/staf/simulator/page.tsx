@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, FlaskConical, Play } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { ChannelBadge } from "@/components/ui/channel-badge";
 import type {
   KanalSimulasi,
   SimSkenario,
@@ -306,10 +307,13 @@ export default function SimulatorKanalPage() {
                 key={run.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-canvas)]/60 p-4"
               >
-                <div>
-                  <p className="text-base font-bold text-[var(--agf-ink)]">
-                    Run #{run.id} · {run.kanal.toUpperCase()} ({run.tokoKode})
-                  </p>
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ChannelBadge kanal={run.kanal} size="sm" />
+                    <p className="text-base font-bold text-[var(--agf-ink)]">
+                      Run #{run.id} · {run.tokoKode}
+                    </p>
+                  </div>
                   <p className="text-sm text-[var(--agf-ink-muted)]">
                     Skenario: {run.skenario} · Seed: {run.seed}
                   </p>
