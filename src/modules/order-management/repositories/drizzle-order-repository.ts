@@ -55,6 +55,14 @@ export class DrizzleOrderRepository implements OrderRepository {
         conditions.push(
           sql`LOWER(COALESCE(${pesanan.ekspedisiDiminta}, '')) ~ '(instant|sameday|same day)'`,
         );
+      } else if (input.ekspedisi === "JNT_EXPRESS") {
+        conditions.push(
+          sql`LOWER(COALESCE(${pesanan.ekspedisiDiminta}, '')) ~ '(j&t express|jnt express|jnt_express)'`,
+        );
+      } else if (input.ekspedisi === "JNT_CARGO") {
+        conditions.push(
+          sql`LOWER(COALESCE(${pesanan.ekspedisiDiminta}, '')) ~ '(j&t cargo|jnt cargo|jnt_cargo)'`,
+        );
       } else {
         conditions.push(
           sql`LOWER(COALESCE(${pesanan.ekspedisiDiminta}, '')) LIKE ${`%${input.ekspedisi.toLowerCase().replace(/_/g, " ")}%`}`,

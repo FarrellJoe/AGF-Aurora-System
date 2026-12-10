@@ -9,7 +9,9 @@ import {
   pengiriman,
   pesanan,
   statusLog,
+  toko,
 } from "@/shared/db/schema";
+import type { KanalSimulasi } from "@/modules/channel-ingest/domain/entities";
 import { Errors } from "@/shared/errors/app-error";
 import type { FulfillmentRepository } from "../domain/ports";
 import type {
@@ -39,8 +41,17 @@ export class DrizzleFulfillmentRepository implements FulfillmentRepository {
 
   async findOrderForFulfillment(pesananId: number): Promise<OrderForFulfillment | null> {
     const [row] = await this.db
-      .select()
+      .select({
+        id: pesanan.id,
+        tokoId: pesanan.tokoId,
+        kanal: toko.kanal,
+        ekspedisiDiminta: pesanan.ekspedisiDiminta,
+        status: pesanan.status,
+        batasKirim: pesanan.batasKirim,
+        versi: pesanan.versi,
+      })
       .from(pesanan)
+      .innerJoin(toko, eq(toko.id, pesanan.tokoId))
       .where(eq(pesanan.id, pesananId))
       .limit(1);
     if (!row) return null;
@@ -65,6 +76,8 @@ export class DrizzleFulfillmentRepository implements FulfillmentRepository {
     return {
       id: row.id,
       tokoId: row.tokoId,
+      kanal: row.kanal as KanalSimulasi,
+      ekspedisiDiminta: row.ekspedisiDiminta,
       status: row.status as StatusPesanan,
       batasKirim: row.batasKirim,
       versi: row.versi,

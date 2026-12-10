@@ -359,6 +359,7 @@ export class OrderService {
         ekspedisi: row.ekspedisiDiminta,
         status: row.status === "diproses_admin" ? "belum_diatur" : row.status,
         resi: null,
+        diatur_oleh: "marketplace",
       },
       baris: row.baris.map((b) => ({
         id: b.id,

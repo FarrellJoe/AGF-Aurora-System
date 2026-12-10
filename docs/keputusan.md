@@ -36,3 +36,11 @@ Atas persetujuan pemilik proyek, tabel pendukung berikut ditambahkan agar seluru
 ## K-04 · Infrastruktur Database Lokal
 - Disediakan [docker-compose.yml](file:///d:/project-agf/docker-compose.yml) dengan image `postgres:16-alpine` (zona waktu `UTC`) serta [.env.example](file:///d:/project-agf/.env.example) tanpa kredensial produksi.
 - Untuk pengujian otomatis (`npm test`), layanan domain & use case diuji melalui port hexagonal dengan in-memory repository agar dapat berjalan cepat dan deterministik di lingkungan tanpa Docker aktif, sementara migrasi Drizzle SQL tetap dihasilkan dan siap dijalankan ke PostgreSQL 16.
+
+## K-05 · Aturan Logika Ekspedisi & Sumber Pengaturan (Marketplace vs Internal)
+- **Keputusan**:
+  1. Ekspedisi pada pesanan marketplace (Shopee, TikTok Shop, Tokopedia) secara default **diatur oleh Marketplace/pembeli** (`diatur_oleh: "marketplace"`). Aksi **Atur Pengiriman** default menggunakan `SESUAI_PESANAN` sehingga tidak menimpa ekspedisi pembeli pada operasi massal campuran.
+  2. Jika admin/internal melakukan override ekspedisi secara manual (`diatur_oleh: "internal"`), sistem memvalidasi dua aturan domain di `ekspedisi-rules.ts`:
+     - **Kesesuaian kanal**: kurir `SPX` (`SPX_HEMAT`, `SPX_STANDARD`, `SPX_SAMEDAY`) hanya diizinkan untuk kanal `shopee` dan ditolak (`EKSPEDISI_KANAL_MISMATCH`) pada `tiktok` maupun `tokopedia`.
+     - **Proteksi SLA**: pesanan `instant/sameday` tidak boleh diturunkan ke layanan `reguler` (`SLA_DOWNGRADE_FORBIDDEN`).
+  3. Setiap kartu pesanan menampilkan lencana sumber ekspedisi secara eksplisit (`Diatur Marketplace` vs `Diatur Internal`).

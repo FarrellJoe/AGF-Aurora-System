@@ -1,3 +1,4 @@
+import type { KanalSimulasi } from "@/modules/channel-ingest/domain/entities";
 import type { StatusPesanan } from "@/modules/channel-ingest/domain/order-status";
 
 export interface EkspedisiRecord {
@@ -11,6 +12,8 @@ export interface EkspedisiRecord {
 export interface OrderForFulfillment {
   id: number;
   tokoId: number;
+  kanal?: KanalSimulasi;
+  ekspedisiDiminta?: string | null;
   status: StatusPesanan;
   batasKirim: Date | null;
   versi: number;

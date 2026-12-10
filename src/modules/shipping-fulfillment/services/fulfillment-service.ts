@@ -11,6 +11,10 @@ import {
 } from "@/modules/channel-ingest/domain/order-status";
 import type { InventoryOutboundPort } from "@/modules/inventory/domain/ports";
 import { AppError, Errors } from "@/shared/errors/app-error";
+import {
+  normalizeEkspedisiKode,
+  validateEkspedisiForOrder,
+} from "../domain/ekspedisi-rules";
 import type { FulfillmentRepository } from "../domain/ports";
 import { generateTestResi, validateQrResiCode } from "../domain/resi";
 import type {
@@ -37,8 +41,12 @@ export class FulfillmentService {
   ): Promise<AssignShipmentsResult> {
     assertHasRole(actor, ["owner", "fulfillment"]);
 
-    const eksp = await this.repo.findActiveEkspedisiByKode(input.ekspedisiKode);
-    if (!eksp) {
+    const useOrderRequested = input.ekspedisiKode.trim().toUpperCase() === "SESUAI_PESANAN";
+    const defaultEksp = useOrderRequested
+      ? null
+      : await this.repo.findActiveEkspedisiByKode(input.ekspedisiKode);
+
+    if (!useOrderRequested && !defaultEksp) {
       throw Errors.validationFailed("Data tidak valid.", [
         { field: "ekspedisi_kode", issue: "Ekspedisi tidak aktif atau tidak ditemukan." },
       ]);
@@ -87,6 +95,62 @@ export class FulfillmentService {
         continue;
       }
 
+      // Tentukan ekspedisi efektif: ikuti pilihan marketplace (SESUAI_PESANAN) atau validasi override internal
+      const resolvedKode = useOrderRequested
+        ? normalizeEkspedisiKode(order.ekspedisiDiminta)
+        : defaultEksp!.kode;
+
+      if (!resolvedKode) {
+        gagal += 1;
+        hasil.push({
+          pesanan_id: order.id,
+          status: "gagal",
+          error: {
+            code: "EKSPEDISI_NOT_FOUND",
+            message: "Pesanan belum memiliki ekspedisi yang dikenali dari marketplace.",
+          },
+        });
+        continue;
+      }
+
+      const eksp = useOrderRequested
+        ? await this.repo.findActiveEkspedisiByKode(resolvedKode)
+        : defaultEksp;
+
+      if (!eksp) {
+        gagal += 1;
+        hasil.push({
+          pesanan_id: order.id,
+          status: "gagal",
+          error: {
+            code: "EKSPEDISI_NOT_FOUND",
+            message: `Ekspedisi '${resolvedKode}' tidak aktif di master ekspedisi.`,
+          },
+        });
+        continue;
+      }
+
+      if (order.kanal) {
+        const validation = validateEkspedisiForOrder({
+          kanal: order.kanal,
+          ekspedisiDiminta: order.ekspedisiDiminta ?? null,
+          ekspedisiDipilihKode: eksp.kode,
+        });
+        if (!validation.valid) {
+          gagal += 1;
+          hasil.push({
+            pesanan_id: order.id,
+            status: "gagal",
+            error: {
+              code: validation.code ?? "VALIDATION_FAILED",
+              message: validation.message ?? "Ekspedisi tidak sesuai aturan kanal/SLA.",
+            },
+          });
+          continue;
+        }
+      }
+
+      const sumberEkspedisi = useOrderRequested ? "Marketplace" : "Internal (Admin)";
       const lateHours =
         order.batasKirim && order.batasKirim.getTime() < now.getTime()
           ? Math.max(1, Math.floor((now.getTime() - order.batasKirim.getTime()) / 3600_000))
@@ -94,8 +158,8 @@ export class FulfillmentService {
 
       const alasan =
         lateHours !== null
-          ? `Atur pengiriman (${eksp.nama}) — lewat batas kirim ${lateHours} jam`
-          : `Atur pengiriman (${eksp.nama})`;
+          ? `Atur pengiriman (${eksp.nama} · diatur ${sumberEkspedisi}) — lewat batas kirim ${lateHours} jam`
+          : `Atur pengiriman (${eksp.nama} · diatur ${sumberEkspedisi})`;
 
       const resi = generateTestResi(eksp.kode);
       try {
@@ -113,7 +177,12 @@ export class FulfillmentService {
           pelakuId: actor.penggunaId,
           aksi: "shipment.assign",
           ref: `pesanan:${order.id}`,
-          perubahan: { ekspedisi: eksp.kode, resi, terlambat_jam: lateHours },
+          perubahan: {
+            ekspedisi: eksp.kode,
+            diatur_oleh: useOrderRequested ? "marketplace" : "internal",
+            resi,
+            terlambat_jam: lateHours,
+          },
           waktu: now,
         });
 

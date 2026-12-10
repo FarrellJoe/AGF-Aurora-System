@@ -44,7 +44,18 @@ export const SAMPLE_REGULAR_COURIERS = [
   "JNE Reguler",
 ] as const;
 
+export const SAMPLE_NON_SHOPEE_REGULAR_COURIERS = [
+  "J&T Express",
+  "JNE Reguler",
+  "JNE Trucking",
+  "J&T Cargo",
+] as const;
+
 export const SAMPLE_FAST_COURIERS = [
   "GoSend Same Day",
   "SPX Sameday",
+] as const;
+
+export const SAMPLE_NON_SHOPEE_FAST_COURIERS = [
+  "GoSend Same Day",
 ] as const;

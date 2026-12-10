@@ -6,9 +6,9 @@ import {
   pickFrom,
   SAMPLE_BUYER_NAMES,
   SAMPLE_CITIES,
-  SAMPLE_FAST_COURIERS,
   SAMPLE_KNOWN_LISTINGS,
-  SAMPLE_REGULAR_COURIERS,
+  SAMPLE_NON_SHOPEE_FAST_COURIERS,
+  SAMPLE_NON_SHOPEE_REGULAR_COURIERS,
 } from "./simulator-utils";
 
 const tiktokPayloadSchema = z.object({
@@ -90,8 +90,8 @@ export class TikTokSimulatorAdapter implements ChannelOrderSource {
       const city = pickFrom(rng, SAMPLE_CITIES);
       const courier =
         request.skenario === "instant_sameday"
-          ? pickFrom(rng, SAMPLE_FAST_COURIERS)
-          : pickFrom(rng, SAMPLE_REGULAR_COURIERS);
+          ? pickFrom(rng, SAMPLE_NON_SHOPEE_FAST_COURIERS)
+          : pickFrom(rng, SAMPLE_NON_SHOPEE_REGULAR_COURIERS);
 
       const raw: TikTokRawOrder = tiktokPayloadSchema.parse({
         order_id: orderId,

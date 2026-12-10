@@ -18,6 +18,11 @@ import type {
   ScanResiResult,
   TrackPackageResult,
 } from "@/modules/shipping-fulfillment/domain/types";
+import {
+  findEkspedisiRule,
+  normalizeEkspedisiKode,
+  validateEkspedisiForOrder,
+} from "@/modules/shipping-fulfillment/domain/ekspedisi-rules";
 import type { ReviewQueueItem } from "@/modules/sku-mapping/domain/types";
 
 export interface DemoSimRun {
@@ -49,7 +54,7 @@ interface DemoState {
   lastSyncAt: string;
 }
 
-const STORAGE_KEY = "agf_omnichannel_demo_v1";
+const STORAGE_KEY = "agf_omnichannel_demo_v2";
 
 function hoursFromNow(deltaHours: number): string {
   return new Date(Date.now() + deltaHours * 3600_000).toISOString();
@@ -81,7 +86,7 @@ function createInitialState(): DemoState {
       pii_hp: "081234567890",
       pii_alamat: "Jl. Braga No. 42, Kec. Sumur Bandung, Bandung 40111",
       pii_terbuka: false,
-      pengiriman: { ekspedisi: "GoSend Same Day", status: "belum_diatur", resi: null },
+      pengiriman: { ekspedisi: "GoSend Same Day", status: "belum_diatur", resi: null, diatur_oleh: "marketplace" },
       baris: [
         {
           id: 101,
@@ -146,7 +151,7 @@ function createInitialState(): DemoState {
       pii_hp: "081398764412",
       pii_alamat: "Jl. Kemang Raya No. 18, Jakarta Selatan 12730",
       pii_terbuka: false,
-      pengiriman: { ekspedisi: "SPX Sameday", status: "belum_diatur", resi: null },
+      pengiriman: { ekspedisi: "GoSend Same Day", status: "belum_diatur", resi: null, diatur_oleh: "marketplace" },
       baris: [
         {
           id: 103,
@@ -195,7 +200,7 @@ function createInitialState(): DemoState {
       pii_hp: "081522339031",
       pii_alamat: "Jl. Kaliurang KM 6, Sleman, Yogyakarta",
       pii_terbuka: false,
-      pengiriman: { ekspedisi: "SPX Standard", status: "belum_diatur", resi: null },
+      pengiriman: { ekspedisi: "JNE Reguler", status: "belum_diatur", resi: null, diatur_oleh: "marketplace" },
       baris: [
         {
           id: 104,
@@ -251,7 +256,7 @@ function createInitialState(): DemoState {
       pii_hp: "081277885518",
       pii_alamat: "Jl. Darmo Permai No. 9, Surabaya",
       pii_terbuka: false,
-      pengiriman: { ekspedisi: "J&T Express", status: "belum_diatur", resi: null },
+      pengiriman: { ekspedisi: "J&T Express", status: "belum_diatur", resi: null, diatur_oleh: "marketplace" },
       baris: [
         {
           id: 105,
@@ -304,6 +309,7 @@ function createInitialState(): DemoState {
         ekspedisi: "GoSend Same Day",
         status: "menunggu_diresi",
         resi: "AGF-RSI-GSD-7F3C9A2B",
+        diatur_oleh: "marketplace",
       },
       baris: [
         {
@@ -362,9 +368,10 @@ function createInitialState(): DemoState {
       pii_alamat: "Summarecon Bekasi Blok C4, Bekasi",
       pii_terbuka: false,
       pengiriman: {
-        ekspedisi: "SPX Standard",
+        ekspedisi: "J&T Express",
         status: "sudah_diresi",
-        resi: "AGF-RSI-SPXS-4A19C02E",
+        resi: "AGF-RSI-JNTE-4A19C02E",
+        diatur_oleh: "marketplace",
       },
       baris: [
         {
@@ -434,6 +441,7 @@ function createInitialState(): DemoState {
         ekspedisi: "JNE Reguler",
         status: "menunggu_pickup",
         resi: "AGF-RSI-JNER-9C02B41A",
+        diatur_oleh: "marketplace",
       },
       baris: [
         {
@@ -487,6 +495,7 @@ function createInitialState(): DemoState {
         ekspedisi: "SPX Hemat",
         status: "dikirim",
         resi: "AGF-RSI-SPXH-1E88F20C",
+        diatur_oleh: "marketplace",
       },
       baris: [
         {
@@ -540,6 +549,7 @@ function createInitialState(): DemoState {
         ekspedisi: "J&T Express",
         status: "selesai",
         resi: "AGF-RSI-JNTE-6B11D93A",
+        diatur_oleh: "marketplace",
       },
       baris: [
         {
@@ -589,7 +599,7 @@ function createInitialState(): DemoState {
       pii_hp: "081355661920",
       pii_alamat: "BSD City Sektor 7, Tangerang",
       pii_terbuka: false,
-      pengiriman: { ekspedisi: "SPX Standard", status: "belum_diatur", resi: null },
+      pengiriman: { ekspedisi: "JNE Reguler", status: "belum_diatur", resi: null, diatur_oleh: "marketplace" },
       baris: [
         {
           id: 111,
@@ -764,13 +774,12 @@ export function demoListOrders(params: {
   if (params.kanal) list = list.filter((o) => o.kanal === params.kanal);
   if (params.tokoKode) list = list.filter((o) => o.toko.kode === params.tokoKode);
   if (params.ekspedisi) {
-    const target = params.ekspedisi.toLowerCase().replace(/_/g, " ");
     list = list.filter((o) => {
-      const e = (o.pengiriman.ekspedisi ?? "").toLowerCase();
+      const rule = findEkspedisiRule(o.pengiriman.ekspedisi);
       if (params.ekspedisi === "INSTANT_SAMEDAY") {
-        return e.includes("instant") || e.includes("sameday") || e.includes("same day");
+        return rule?.jenis === "sameday" || rule?.jenis === "instant";
       }
-      return e.includes(target);
+      return rule?.kode === params.ekspedisi;
     });
   }
   if (params.batas === "sudah_lewat") list = list.filter((o) => o.terlambat);
@@ -851,8 +860,7 @@ export function demoAssignShipments(
   ekspedisiKode: string,
 ): AssignShipmentsResult {
   const state = loadState();
-  const namaEksp = ekspedisiKode.replace(/_/g, " ");
-  const short = ekspedisiKode.replace(/[^A-Z]/g, "").slice(0, 4) || "EXP";
+  const useOrderRequested = ekspedisiKode.trim().toUpperCase() === "SESUAI_PESANAN";
   const hasil: AssignShipmentsResult["hasil"] = [];
   let berhasil = 0;
   let gagal = 0;
@@ -878,23 +886,56 @@ export function demoAssignShipments(
       continue;
     }
 
+    const effectiveKode = useOrderRequested
+      ? normalizeEkspedisiKode(order.pengiriman.ekspedisi) ?? "JNT_EXPRESS"
+      : ekspedisiKode;
+
+    const validation = validateEkspedisiForOrder({
+      kanal: order.kanal as KanalSimulasi,
+      ekspedisiDiminta: order.pengiriman.ekspedisi,
+      ekspedisiDipilihKode: effectiveKode,
+    });
+
+    if (!validation.valid) {
+      gagal += 1;
+      hasil.push({
+        pesanan_id: id,
+        status: "gagal",
+        error: {
+          code: validation.code ?? "VALIDATION_FAILED",
+          message: validation.message ?? "Ekspedisi tidak valid untuk pesanan ini.",
+        },
+      });
+      continue;
+    }
+
+    const rule = findEkspedisiRule(effectiveKode);
+    const namaEksp = rule?.nama ?? effectiveKode;
+    const short = effectiveKode.replace(/[^A-Z]/g, "").slice(0, 4) || "EXP";
     const rand = Math.floor(Math.random() * 0xffffffff)
       .toString(16)
       .toUpperCase()
       .padStart(8, "0");
     const resi = `AGF-RSI-${short}-${rand}`;
+    const diaturOleh = useOrderRequested ? "marketplace" : "internal";
+
     order.status = "menunggu_diresi";
     order.status_label = STATUS_LABELS["menunggu_diresi"];
     order.versi += 1;
-    order.pengiriman = { ekspedisi: namaEksp, status: "menunggu_diresi", resi };
+    order.pengiriman = {
+      ekspedisi: namaEksp,
+      status: "menunggu_diresi",
+      resi,
+      diatur_oleh: diaturOleh,
+    };
     order.status_log.push({
       id: order.status_log.length + 1,
       dari_status: "diproses_admin",
       ke_status: "menunggu_diresi",
       sumber: "staf",
       alasan: order.terlambat
-        ? `Atur pengiriman (${namaEksp}) — lewat batas kirim ${order.lewat_jam ?? 1} jam`
-        : `Atur pengiriman (${namaEksp})`,
+        ? `Atur pengiriman (${namaEksp} · diatur ${diaturOleh === "marketplace" ? "Marketplace" : "Internal"}) — lewat batas kirim ${order.lewat_jam ?? 1} jam`
+        : `Atur pengiriman (${namaEksp} · diatur ${diaturOleh === "marketplace" ? "Marketplace" : "Internal"})`,
       waktu: new Date().toISOString(),
     });
     berhasil += 1;
@@ -1102,9 +1143,16 @@ export function demoRunSimulator(input: {
       pii_alamat: "Jl. Simulasi AGF No. 1, Bandung",
       pii_terbuka: false,
       pengiriman: {
-        ekspedisi: isLate ? "GoSend Same Day" : "SPX Standard",
+        ekspedisi: isLate
+          ? "GoSend Same Day"
+          : input.kanal === "shopee"
+            ? "SPX Standard"
+            : input.kanal === "tiktok"
+              ? "J&T Express"
+              : "JNE Reguler",
         status: "belum_diatur",
         resi: null,
+        diatur_oleh: "marketplace",
       },
       baris: [
         {

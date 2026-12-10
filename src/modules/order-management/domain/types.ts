@@ -59,7 +59,12 @@ export interface OrderCardDto {
   catatan_tim: string | null;
   pembayaran: { metode: string; total: number };
   penerima: { kota: string; nama: string; hp: string; alamat?: string };
-  pengiriman: { ekspedisi: string | null; status: string; resi: string | null };
+  pengiriman: {
+    ekspedisi: string | null;
+    status: string;
+    resi: string | null;
+    diatur_oleh?: "marketplace" | "internal";
+  };
   baris: OrderLineSummaryDto[];
   waktu: { order: string; dibayar: string | null };
 }

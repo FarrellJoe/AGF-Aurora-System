@@ -390,4 +390,65 @@ describe("shipping-fulfillment · FulfillmentService", () => {
     expect(reverted.ke_status).toBe("menunggu_diresi");
     expect(reverted.versi_baru).toBe(currentVersi + 1);
   });
+
+  it("logika ekspedisi: menolak SPX pada pesanan TikTok/Tokopedia, menolak downgrade Sameday ke Reguler, dan mendukung SESUAI_PESANAN", async () => {
+    const { service, repo, fulfillmentStaff } = createHarness();
+    // Tambah pesanan TikTok Sameday & Tokopedia JNE
+    repo.ekspedisiList.push({
+      id: 3,
+      kode: "JNT_EXPRESS",
+      nama: "J&T Express",
+      jenis: "reguler",
+      aktif: true,
+    });
+    repo.orders.push(
+      {
+        id: 99001,
+        tokoId: 10,
+        kanal: "tiktok",
+        ekspedisiDiminta: "GoSend Same Day",
+        status: "diproses_admin",
+        batasKirim: new Date("2026-12-08T08:00:00.000Z"),
+        versi: 1,
+        hasOpenReview: false,
+        items: [{ itemId: 101, qty: 1 }],
+      },
+      {
+        id: 99002,
+        tokoId: 10,
+        kanal: "tokopedia",
+        ekspedisiDiminta: "J&T Express",
+        status: "diproses_admin",
+        batasKirim: new Date("2026-12-08T08:00:00.000Z"),
+        versi: 1,
+        hasOpenReview: false,
+        items: [{ itemId: 101, qty: 1 }],
+      },
+    );
+
+    // 1. Mencoba memaksa SPX_STANDARD pada pesanan TikTok & Tokopedia → ditolak EKSPEDISI_KANAL_MISMATCH
+    const spxOnNonShopee = await service.assignShipments(fulfillmentStaff, {
+      pesananIds: [99001, 99002],
+      ekspedisiKode: "SPX_STANDARD",
+    });
+    expect(spxOnNonShopee.ringkasan).toEqual({ berhasil: 0, gagal: 2 });
+    expect(spxOnNonShopee.hasil[0]!.error?.code).toBe("EKSPEDISI_KANAL_MISMATCH");
+
+    // 2. Mencoba menurunkan GoSend Same Day ke JNT_EXPRESS (Reguler) → ditolak SLA_DOWNGRADE_FORBIDDEN
+    const downgrade = await service.assignShipments(fulfillmentStaff, {
+      pesananIds: [99001],
+      ekspedisiKode: "JNT_EXPRESS",
+    });
+    expect(downgrade.ringkasan).toEqual({ berhasil: 0, gagal: 1 });
+    expect(downgrade.hasil[0]!.error?.code).toBe("SLA_DOWNGRADE_FORBIDDEN");
+
+    // 3. Mode default SESUAI_PESANAN (diatur Marketplace) berhasil untuk campuran GoSend + J&T!
+    const byMarketplace = await service.assignShipments(fulfillmentStaff, {
+      pesananIds: [99001, 99002],
+      ekspedisiKode: "SESUAI_PESANAN",
+    });
+    expect(byMarketplace.ringkasan).toEqual({ berhasil: 2, gagal: 0 });
+    expect(byMarketplace.hasil[0]!.resi).toContain("AGF-RSI-GSD-");
+    expect(byMarketplace.hasil[1]!.resi).toContain("AGF-RSI-JNTE-");
+  });
 });
