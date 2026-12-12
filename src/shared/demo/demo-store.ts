@@ -54,7 +54,7 @@ interface DemoState {
   lastSyncAt: string;
 }
 
-const STORAGE_KEY = "agf_omnichannel_demo_v2";
+const STORAGE_KEY = "agf_omnichannel_demo_v3";
 
 function hoursFromNow(deltaHours: number): string {
   return new Date(Date.now() + deltaHours * 3600_000).toISOString();
@@ -90,18 +90,18 @@ function createInitialState(): DemoState {
       baris: [
         {
           id: 101,
-          listing_id_asal: "SHP-AGF-EC-BK-M",
-          sku: "AGF-EC-BK-M",
-          nama: "AGF Everyday Crew — Hitam (M)",
+          listing_id_asal: "123-NP",
+          sku: "123-NP",
+          nama: "Navy Playground (Casual Motif)",
           qty: 2,
           harga: 35000,
           status_pemetaan: "terpetakan",
         },
         {
           id: 102,
-          listing_id_asal: "SHP-AGF-SA-WH-L",
-          sku: "AGF-SA-WH-L",
-          nama: "AGF Sport Ankle — Putih (L)",
+          listing_id_asal: "213-MS",
+          sku: "213-MS",
+          nama: "Mono Sprinkles (Monochrome)",
           qty: 1,
           harga: 35000,
           status_pemetaan: "terpetakan",
@@ -204,9 +204,9 @@ function createInitialState(): DemoState {
       baris: [
         {
           id: 104,
-          listing_id_asal: "TKP-AGF-EC-BK-M",
-          sku: "AGF-EC-BK-M",
-          nama: "AGF Everyday Crew — Hitam (M)",
+          listing_id_asal: "1151-AGFBL",
+          sku: "1151-AGFBL",
+          nama: "AGF True Black (AGF True)",
           qty: 3,
           harga: 37000,
           status_pemetaan: "terpetakan",
@@ -314,9 +314,9 @@ function createInitialState(): DemoState {
       baris: [
         {
           id: 106,
-          listing_id_asal: "SHP-AGF-EC-BK-M",
-          sku: "AGF-EC-BK-M",
-          nama: "AGF Everyday Crew — Hitam (M)",
+          listing_id_asal: "123-NP",
+          sku: "123-NP",
+          nama: "Navy Playground (Casual Motif)",
           qty: 2,
           harga: 35000,
           status_pemetaan: "terpetakan",
@@ -376,9 +376,9 @@ function createInitialState(): DemoState {
       baris: [
         {
           id: 107,
-          listing_id_asal: "TTK-AGF-SA-WH-L",
-          sku: "AGF-SA-WH-L",
-          nama: "AGF Sport Ankle — Putih (L)",
+          listing_id_asal: "1159-AGFWHT",
+          sku: "1159-AGFWHT",
+          nama: "AGF True White (AGF True)",
           qty: 3,
           harga: 32000,
           status_pemetaan: "terpetakan",
@@ -500,9 +500,9 @@ function createInitialState(): DemoState {
       baris: [
         {
           id: 109,
-          listing_id_asal: "SHP-AGF-EC-BK-M",
-          sku: "AGF-EC-BK-M",
-          nama: "AGF Everyday Crew — Hitam (M)",
+          listing_id_asal: "123-NP",
+          sku: "123-NP",
+          nama: "Navy Playground (Casual Motif)",
           qty: 4,
           harga: 35000,
           status_pemetaan: "terpetakan",
@@ -554,9 +554,9 @@ function createInitialState(): DemoState {
       baris: [
         {
           id: 110,
-          listing_id_asal: "SHP-AGF-EC-BK-M",
-          sku: "AGF-EC-BK-M",
-          nama: "AGF Everyday Crew — Hitam (M)",
+          listing_id_asal: "123-NP",
+          sku: "123-NP",
+          nama: "Navy Playground (Casual Motif)",
           qty: 2,
           harga: 35000,
           status_pemetaan: "terpetakan",
@@ -1159,9 +1159,9 @@ export function demoRunSimulator(input: {
           id: orderId * 10,
           listing_id_asal: isUnknownSku
             ? `UNK-${input.seed}-${i}`
-            : `${input.kanal.slice(0, 3).toUpperCase()}-AGF-EC-BK-M`,
-          sku: isUnknownSku ? null : "AGF-EC-BK-M",
-          nama: isUnknownSku ? null : "AGF Everyday Crew — Hitam (M)",
+            : "123-NP",
+          sku: isUnknownSku ? null : "123-NP",
+          nama: isUnknownSku ? null : "Navy Playground (Casual Motif)",
           qty: 1,
           harga: 35000,
           status_pemetaan: isUnknownSku ? "tinjauan" : "terpetakan",

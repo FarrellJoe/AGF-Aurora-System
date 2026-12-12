@@ -441,22 +441,77 @@ export const tiketRetur = pgTable(
   ],
 );
 
-// === Modul Stok Opname & Gudang ===
+// === Modul Stok Opname, Kartu Stok AS-IS & Produksi (PO) ===
 
-export const stokGudang = pgTable(
-  "stok_gudang",
+export const stokGudang = pgTable("stok_gudang", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  itemId: bigint("item_id", { mode: "number" })
+    .notNull()
+    .unique()
+    .references(() => item.id, { onDelete: "restrict" }),
+  seri: varchar("seri", { length: 60 }).notNull().default("CASUAL SERIES"),
+  kategori: varchar("kategori", { length: 60 }).notNull().default("Casual Motif"),
+  vendor: varchar("vendor", { length: 60 }).notNull().default("Aurora"),
+  lokasiRak: varchar("lokasi_rak", { length: 40 }).notNull(),
+  hpp: numeric("hpp", { precision: 16, scale: 2 }).notNull().default("0.00"),
+  hargaNormal: numeric("harga_normal", { precision: 16, scale: 2 }).notNull().default("0.00"),
+  stokAwal: integer("stok_awal").notNull().default(0),
+  masukPo: integer("masuk_po").notNull().default(0),
+  keluarShopee: integer("keluar_shopee").notNull().default(0),
+  keluarTiktokTokped: integer("keluar_tiktok_tokped").notNull().default(0),
+  keluarWaOffline: integer("keluar_wa_offline").notNull().default(0),
+  keluarToco: integer("keluar_toco").notNull().default(0),
+  keluarPromosi: integer("keluar_promosi").notNull().default(0),
+  adjustment: integer("adjustment").notNull().default(0),
+  stokSistem: integer("stok_sistem").notNull().default(0),
+  stokMinimum: integer("stok_minimum").notNull().default(10),
+  diubahAt: timestamp("diubah_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const poMasuk = pgTable(
+  "po_masuk",
   {
     id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    tanggal: varchar("tanggal", { length: 20 }).notNull(),
+    noBatch: integer("no_batch").notNull(),
+    catatan: varchar("catatan", { length: 200 }).notNull(),
+    vendor: varchar("vendor", { length: 60 }).notNull().default("Aurora"),
     itemId: bigint("item_id", { mode: "number" })
       .notNull()
-      .unique()
       .references(() => item.id, { onDelete: "restrict" }),
-    lokasiRak: varchar("lokasi_rak", { length: 40 }).notNull(),
-    stokSistem: integer("stok_sistem").notNull().default(0),
-    stokMinimum: integer("stok_minimum").notNull().default(15),
-    diubahAt: timestamp("diubah_at", { withTimezone: true }).notNull().defaultNow(),
+    kategori: varchar("kategori", { length: 60 }).notNull(),
+    hpp: numeric("hpp", { precision: 16, scale: 2 }).notNull(),
+    qty: integer("qty").notNull(),
+    total: numeric("total", { precision: 16, scale: 2 }).notNull(),
+    dibuatAt: timestamp("dibuat_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [check("chk_stok_sistem_nonneg", sql`${table.stokSistem} >= 0`)],
+  (table) => [
+    check("chk_po_masuk_qty_pos", sql`${table.qty} > 0`),
+    index("ix_po_masuk_tanggal").on(table.tanggal),
+    index("ix_po_masuk_item").on(table.itemId),
+  ],
+);
+
+export const pengeluaranPromosi = pgTable(
+  "pengeluaran_promosi",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    tanggal: varchar("tanggal", { length: 20 }).notNull(),
+    no: integer("no").notNull(),
+    deskripsi: varchar("deskripsi", { length: 200 }).notNull(),
+    itemId: bigint("item_id", { mode: "number" })
+      .notNull()
+      .references(() => item.id, { onDelete: "restrict" }),
+    kategori: varchar("kategori", { length: 60 }).notNull(),
+    hpp: numeric("hpp", { precision: 16, scale: 2 }).notNull(),
+    qty: integer("qty").notNull(),
+    total: numeric("total", { precision: 16, scale: 2 }).notNull(),
+    dibuatAt: timestamp("dibuat_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("chk_promosi_qty_pos", sql`${table.qty} > 0`),
+    index("ix_promosi_item").on(table.itemId),
+  ],
 );
 
 export const sesiOpname = pgTable(
