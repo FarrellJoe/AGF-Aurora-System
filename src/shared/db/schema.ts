@@ -90,7 +90,7 @@ export const penugasanPeran = pgTable(
       .where(sql`${table.tokoId} IS NULL`),
     check(
       "chk_penugasan_peran",
-      sql`${table.peran} IN ('owner','sales_admin','fulfillment','warehouse','demo_tester')`,
+      sql`${table.peran} IN ('owner','sales_admin','fulfillment','warehouse','demo_tester','produksi')`,
     ),
   ],
 );
@@ -559,4 +559,80 @@ export const barisOpname = pgTable(
     unique("uq_baris_opname_sesi_item").on(table.sesiId, table.itemId),
     index("ix_baris_opname_sesi").on(table.sesiId),
   ],
+);
+
+
+// === Modul Produksi & Tracker QR Batch (Aurora → AGF) ===
+
+export const batchProduksi = pgTable(
+  "batch_produksi",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    kodeBatch: varchar("kode_batch", { length: 40 }).notNull().unique(),
+    qrToken: varchar("qr_token", { length: 40 }).unique(),
+    itemId: bigint("item_id", { mode: "number" })
+      .notNull()
+      .references(() => item.id, { onDelete: "restrict" }),
+    operatorRajut: varchar("operator_rajut", { length: 80 }).notNull(),
+    mesin: varchar("mesin", { length: 40 }).notNull(),
+    tahap: varchar("tahap", { length: 24 }).notNull().default("rajut"),
+    jenisJasa: varchar("jenis_jasa", { length: 12 }).notNull().default("obras"),
+    pelaksanaLuar: varchar("pelaksana_luar", { length: 80 }),
+    idSerahObras: varchar("id_serah_obras", { length: 48 }),
+    qtyRajut: integer("qty_rajut").notNull(),
+    qtyKirimObras: integer("qty_kirim_obras"),
+    qtyKembaliObras: integer("qty_kembali_obras"),
+    qtyBaik: integer("qty_baik"),
+    qtyCacat: integer("qty_cacat"),
+    qtyDilepas: integer("qty_dilepas"),
+    qtyDiterimaGudang: integer("qty_diterima_gudang"),
+    qrDicetakKali: integer("qr_dicetak_kali").notNull().default(0),
+    poMasukId: bigint("po_masuk_id", { mode: "number" }).references(() => poMasuk.id, {
+      onDelete: "set null",
+    }),
+    versi: integer("versi").notNull().default(1),
+    dibuatAt: timestamp("dibuat_at", { withTimezone: true }).notNull().defaultNow(),
+    diubahAt: timestamp("diubah_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "chk_batch_tahap",
+      sql`${table.tahap} IN ('rajut','di_obras','kembali_obras','qr_terbit','oven','qc_selesai','dilepas','diterima_gudang')`,
+    ),
+    check("chk_batch_jenis_jasa", sql`${table.jenisJasa} IN ('obras','makloon')`),
+    check("chk_batch_qty_rajut_pos", sql`${table.qtyRajut} > 0`),
+    check(
+      "chk_batch_qc_total",
+      sql`${table.qtyBaik} IS NULL OR ${table.qtyBaik} + ${table.qtyCacat} = ${table.qtyKembaliObras}`,
+    ),
+    check(
+      "chk_batch_lepas_le_baik",
+      sql`${table.qtyDilepas} IS NULL OR ${table.qtyDilepas} <= ${table.qtyBaik}`,
+    ),
+    check(
+      "chk_batch_terima_le_lepas",
+      sql`${table.qtyDiterimaGudang} IS NULL OR ${table.qtyDiterimaGudang} <= ${table.qtyDilepas}`,
+    ),
+    index("ix_batch_tahap_diubah").on(table.tahap, table.diubahAt),
+    index("ix_batch_item").on(table.itemId),
+  ],
+);
+
+export const jejakBatch = pgTable(
+  "jejak_batch",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    batchId: bigint("batch_id", { mode: "number" })
+      .notNull()
+      .references(() => batchProduksi.id, { onDelete: "restrict" }),
+    tahap: varchar("tahap", { length: 24 }).notNull(),
+    aksi: varchar("aksi", { length: 24 }).notNull(),
+    aktorId: bigint("aktor_id", { mode: "number" }).references(() => pengguna.id, {
+      onDelete: "set null",
+    }),
+    qty: integer("qty"),
+    catatan: varchar("catatan", { length: 300 }),
+    waktu: timestamp("waktu", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("ix_jejak_batch_batch_waktu").on(table.batchId, table.waktu)],
 );

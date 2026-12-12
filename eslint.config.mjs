@@ -9,6 +9,7 @@ const MODULES = [
   "shipping-fulfillment",
   "channel-simulator",
   "inventory",
+  "production",
 ];
 
 function crossModuleRepoRestrictions(currentModule) {

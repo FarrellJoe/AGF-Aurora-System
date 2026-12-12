@@ -44,3 +44,11 @@ Atas persetujuan pemilik proyek, tabel pendukung berikut ditambahkan agar seluru
      - **Kesesuaian kanal**: kurir `SPX` (`SPX_HEMAT`, `SPX_STANDARD`, `SPX_SAMEDAY`) hanya diizinkan untuk kanal `shopee` dan ditolak (`EKSPEDISI_KANAL_MISMATCH`) pada `tiktok` maupun `tokopedia`.
      - **Proteksi SLA**: pesanan `instant/sameday` tidak boleh diturunkan ke layanan `reguler` (`SLA_DOWNGRADE_FORBIDDEN`).
   3. Setiap kartu pesanan menampilkan lencana sumber ekspedisi secara eksplisit (`Diatur Marketplace` vs `Diatur Internal`).
+
+## K-06 · Modul Produksi & Tracker QR Batch (Aurora → AGF)
+- **Acuan**: Laporan Analisis Operasional AGF Bab 9 (*Tracker QR dan Stock Opname*).
+- **Keputusan**:
+  1. Menambahkan peran `'produksi'` (Tim Produksi Aurora — Rajut, Finishing & QC) pada `PERAN_LIST` dan constraint `chk_penugasan_peran` di PostgreSQL.
+  2. Tabel `batch_produksi` dan `jejak_batch` (migrasi `0005_produksi_qr_batch.sql`) melacak 8 tahap: `rajut → di_obras → kembali_obras → qr_terbit → oven → qc_selesai → dilepas → diterima_gudang`.
+  3. **Aturan QR Batch (UC-35A & UC-35B)**: QR batch (`AGF-BCH-...`) hanya boleh terbit setelah bukti kembali dari obras/makloon dan sebelum oven; cetak ulang bersifat idempoten (mengembalikan token sama tanpa mengubah jumlah); layar `/staf/produksi/telusuri` menerima QR batch dan menolak QR resi (`AGF-RSI-...`) dengan `WRONG_CODE_TYPE`, serta tidak membukukan mutasi stok.
+  4. **Pemisahan Tanggung Jawab Serah Aurora → AGF (UC-09C & UC-09D)**: Finishing melepas barang baik hasil QC (`lepas_ke_agf`), lalu hanya peran `warehouse` atau `owner` yang dapat mengonfirmasi terima (`terima_gudang`). Konfirmasi terima otomatis mencatat baris baru di `PO Masuk` dan menambah kolom `Masuk` pada Kartu Stok AS-IS.

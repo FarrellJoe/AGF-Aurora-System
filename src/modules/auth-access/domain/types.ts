@@ -4,6 +4,7 @@ export const PERAN_LIST = [
   "fulfillment",
   "warehouse",
   "demo_tester",
+  "produksi",
 ] as const;
 
 export type Peran = (typeof PERAN_LIST)[number];
