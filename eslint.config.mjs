@@ -10,6 +10,7 @@ const MODULES = [
   "channel-simulator",
   "inventory",
   "production",
+  "finance",
 ];
 
 function crossModuleRepoRestrictions(currentModule) {

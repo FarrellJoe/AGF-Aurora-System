@@ -636,3 +636,45 @@ export const jejakBatch = pgTable(
   },
   (table) => [index("ix_jejak_batch_batch_waktu").on(table.batchId, table.waktu)],
 );
+
+
+// === Modul Keuangan & Rekonsiliasi Payout (Khusus Owner) ===
+
+export const rekonsiliasiPayout = pgTable(
+  "rekonsiliasi_payout",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    noPesanan: varchar("no_pesanan", { length: 64 }).notNull().unique(),
+    kanal: varchar("kanal", { length: 24 }).notNull(),
+    periode: varchar("periode", { length: 7 }).notNull(),
+    tanggalOrder: varchar("tanggal_order", { length: 10 }).notNull(),
+    tanggalCair: varchar("tanggal_cair", { length: 10 }),
+    statusPencairan: varchar("status_pencairan", { length: 32 }).notNull().default("belum_cocok"),
+    ringkasanItem: varchar("ringkasan_item", { length: 240 }).notNull(),
+    grossSales: numeric("gross_sales", { precision: 16, scale: 2 }).notNull(),
+    biayaAdminKomisi: numeric("biaya_admin_komisi", { precision: 16, scale: 2 }).notNull().default("0.00"),
+    biayaLayananDanXtra: numeric("biaya_layanan_dan_xtra", { precision: 16, scale: 2 }).notNull().default("0.00"),
+    biayaProsesPesanan: numeric("biaya_proses_pesanan", { precision: 16, scale: 2 }).notNull().default("0.00"),
+    biayaIklanDanAms: numeric("biaya_iklan_dan_ams", { precision: 16, scale: 2 }).notNull().default("0.00"),
+    selisihOngkirDanSubsidi: numeric("selisih_ongkir_dan_subsidi", { precision: 16, scale: 2 }).notNull().default("0.00"),
+    voucherDanLainnya: numeric("voucher_dan_lainnya", { precision: 16, scale: 2 }).notNull().default("0.00"),
+    nettDiterima: numeric("nett_diterima", { precision: 16, scale: 2 }).notNull(),
+    hpp: numeric("hpp", { precision: 16, scale: 2 }).notNull(),
+    kerugianHilang: numeric("kerugian_hilang", { precision: 16, scale: 2 }).notNull().default("0.00"),
+    catatan: varchar("catatan", { length: 300 }).notNull().default(""),
+    dibuatAt: timestamp("dibuat_at", { withTimezone: true }).notNull().defaultNow(),
+    diubahAt: timestamp("diubah_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "chk_rekonsiliasi_kanal",
+      sql`${table.kanal} IN ('shopee','tiktok_tokopedia','whatsapp_offline','toco')`,
+    ),
+    check(
+      "chk_rekonsiliasi_status",
+      sql`${table.statusPencairan} IN ('cair_bulan_ini','pending_bulan_depan','belum_cocok','hilang_tanpa_kompensasi')`,
+    ),
+    index("ix_rekonsiliasi_periode_kanal").on(table.periode, table.kanal),
+    index("ix_rekonsiliasi_status").on(table.statusPencairan),
+  ],
+);

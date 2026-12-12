@@ -43,6 +43,13 @@
       "when": 1797074014235,
       "tag": "0005_produksi_qr_batch",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797078745888,
+      "tag": "0006_keuangan_rekonsiliasi",
+      "breakpoints": true
     }
   ]
 }

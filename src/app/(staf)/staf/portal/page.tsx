@@ -61,7 +61,7 @@ export default function StafPortalPage() {
       </div>
 
       {/* Modul Aktif */}
-      <section aria-label="Sistem internal aktif" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <section aria-label="Sistem internal aktif" className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Modul 1: Omnichannel Pesanan */}
         <article className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
           <div>
@@ -153,10 +153,39 @@ export default function StafPortalPage() {
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Link>
         </article>
+
+        {/* Modul 4: Keuangan & Rekonsiliasi (Khusus Owner) */}
+        <article className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--agf-warning)] text-[var(--agf-ink)]">
+                <Wallet className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <span className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--agf-warning-tint)] px-3 text-xs font-bold text-[var(--agf-ink)]">
+                {!canApproveOpname && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                {canApproveOpname ? "Akses Owner Aktif" : "Khusus Owner"}
+              </span>
+            </div>
+            <h2 className="mt-4 text-xl font-semibold text-[var(--agf-ink)]">
+              Keuangan &amp; Rekonsiliasi
+            </h2>
+            <p className="mt-1.5 text-sm text-[var(--agf-ink-muted)]">
+              Recap P/L basis akrual, pencocokan Dana Cair bulan ini vs pending bulan depan,
+              potongan marketplace, HPP, dan ekspor CSV.
+            </p>
+          </div>
+          <Link
+            href="/staf/keuangan"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
+          >
+            <span>Buka Keuangan &amp; P/L</span>
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </Link>
+        </article>
       </section>
 
-      {/* Modul Pendukung & Roadmap Internal */}
-      <section aria-label="Modul pendukung dan mendatang" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {/* Modul Pendukung */}
+      <section aria-label="Modul pendukung" className="grid grid-cols-1 gap-4">
         <article className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-5">
           <div>
             <div className="flex items-center justify-between">
@@ -178,24 +207,6 @@ export default function StafPortalPage() {
           >
             Buka Simulator
           </Link>
-        </article>
-
-        <article className="flex flex-col justify-between gap-4 rounded-xl border border-dashed border-[var(--agf-border)] bg-[var(--agf-canvas)] p-5 opacity-80">
-          <div>
-            <div className="flex items-center justify-between">
-              <Wallet className="h-5 w-5 text-[var(--agf-ink-muted)]" aria-hidden="true" />
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--agf-ink-muted)]">
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                Tahap berikutnya
-              </span>
-            </div>
-            <h3 className="mt-3 text-base font-semibold text-[var(--agf-ink)]">
-              Keuangan &amp; Rekonsiliasi
-            </h3>
-            <p className="mt-1 text-sm text-[var(--agf-ink-muted)]">
-              Rekonsiliasi payout marketplace, biaya admin kanal, dan refund retur.
-            </p>
-          </div>
         </article>
       </section>
     </div>

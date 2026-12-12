@@ -52,3 +52,11 @@ Atas persetujuan pemilik proyek, tabel pendukung berikut ditambahkan agar seluru
   2. Tabel `batch_produksi` dan `jejak_batch` (migrasi `0005_produksi_qr_batch.sql`) melacak 8 tahap: `rajut → di_obras → kembali_obras → qr_terbit → oven → qc_selesai → dilepas → diterima_gudang`.
   3. **Aturan QR Batch (UC-35A & UC-35B)**: QR batch (`AGF-BCH-...`) hanya boleh terbit setelah bukti kembali dari obras/makloon dan sebelum oven; cetak ulang bersifat idempoten (mengembalikan token sama tanpa mengubah jumlah); layar `/staf/produksi/telusuri` menerima QR batch dan menolak QR resi (`AGF-RSI-...`) dengan `WRONG_CODE_TYPE`, serta tidak membukukan mutasi stok.
   4. **Pemisahan Tanggung Jawab Serah Aurora → AGF (UC-09C & UC-09D)**: Finishing melepas barang baik hasil QC (`lepas_ke_agf`), lalu hanya peran `warehouse` atau `owner` yang dapat mengonfirmasi terima (`terima_gudang`). Konfirmasi terima otomatis mencatat baris baru di `PO Masuk` dan menambah kolom `Masuk` pada Kartu Stok AS-IS.
+
+## K-07 · Modul Keuangan & Rekonsiliasi Payout (Khusus Owner)
+- **Acuan**: Google Sheets AS-IS AGF (`Recap PL`, `Dana Cair Bulan Ini/Depan`, `Income TikTok Bulan Ini/Depan`, `Sales Shopee`, `Sales TikTok-Tokopedia`, `Sales WhatsApp/Offline`) dan Laporan Analisis AGF (pemisahan data keuangan).
+- **Keputusan**:
+  1. **Akses Khusus Owner (`canViewFinance`)**: HPP, margin, potongan marketplace, dan Recap P/L hanya dapat dibuka oleh peran `owner`. Peran lain yang mengakses `/staf/keuangan` akan melihat layar akses dibatasi tanpa memuat data sensitif.
+  2. **Basis Akrual 3 Kolom**: `Order Bulan Ini (Resmi)` = `Dicairkan Bulan Ini` + `Pending (Cair Bulan Depan)`, dengan validasi silang otomatis `Gross + Potongan = NETT` dan `Gross Profit = NETT − HPP − Kerugian Barang Hilang`.
+  3. **Alarm Rekonsiliasi**: Order selesai yang belum masuk laporan pencairan manapun (`belum_cocok`) dipisahkan dari angka resmi dan ditampilkan pada banner peringatan hingga dicocokkan oleh Owner.
+  4. **Skema DB**: Tabel `rekonsiliasi_payout` (migrasi `0006_keuangan_rekonsiliasi.sql`) memakai `NUMERIC(16,2)` untuk seluruh nominal uang dan siap diekspor ke CSV untuk *Combined Income Statement*.

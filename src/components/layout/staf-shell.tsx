@@ -16,6 +16,7 @@ import {
   Settings,
   ShoppingBag,
   Truck,
+  Wallet,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -51,6 +52,13 @@ const PRODUKSI_NAV = [
   { href: "/staf/portal", label: "Kembali ke Portal", icon: LayoutGrid },
 ] as const;
 
+const KEUANGAN_NAV = [
+  { href: "/staf/keuangan", label: "Recap P/L & Payout", icon: Wallet },
+  { href: "/staf/pesanan", label: "Omnichannel Pesanan", icon: ClipboardList },
+  { href: "/staf/stok-opname", label: "Kartu Stok & HPP", icon: ClipboardCheck },
+  { href: "/staf/portal", label: "Kembali ke Portal", icon: LayoutGrid },
+] as const;
+
 export function StafShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -67,11 +75,14 @@ export function StafShell({ children }: { children: ReactNode }) {
     pathname === "/staf/login" || pathname === "/staf/portal";
   const isOpnameArea = pathname.startsWith("/staf/stok-opname");
   const isProduksiArea = pathname.startsWith("/staf/produksi");
-  const navItems = isProduksiArea
-    ? PRODUKSI_NAV
-    : isOpnameArea
-      ? OPNAME_NAV
-      : OMNICHANNEL_NAV;
+  const isKeuanganArea = pathname.startsWith("/staf/keuangan");
+  const navItems = isKeuanganArea
+    ? KEUANGAN_NAV
+    : isProduksiArea
+      ? PRODUKSI_NAV
+      : isOpnameArea
+        ? OPNAME_NAV
+        : OMNICHANNEL_NAV;
 
   return (
     <div className="min-h-screen bg-[var(--agf-canvas)] text-[var(--agf-ink)]">
@@ -117,7 +128,7 @@ export function StafShell({ children }: { children: ReactNode }) {
                 href="/staf/pesanan"
                 className={cn(
                   "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-bold transition-colors",
-                  !isAuthOrPortal && !isOpnameArea && !isProduksiArea
+                  !isAuthOrPortal && !isOpnameArea && !isProduksiArea && !isKeuanganArea
                     ? "bg-white/20 text-white"
                     : "text-white/75 hover:bg-white/10 hover:text-white",
                 )}
@@ -148,6 +159,18 @@ export function StafShell({ children }: { children: ReactNode }) {
               >
                 <Factory className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Produksi</span>
+              </Link>
+              <Link
+                href="/staf/keuangan"
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-bold transition-colors",
+                  isKeuanganArea
+                    ? "bg-white/20 text-white"
+                    : "text-white/75 hover:bg-white/10 hover:text-white",
+                )}
+              >
+                <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Keuangan</span>
               </Link>
             </nav>
           </div>
@@ -183,14 +206,18 @@ export function StafShell({ children }: { children: ReactNode }) {
               <span
                 className={cn(
                   "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md",
-                  isProduksiArea
-                    ? "bg-[var(--agf-accent)] text-white"
-                    : isOpnameArea
-                      ? "bg-[var(--agf-success)] text-[var(--agf-ink)]"
-                      : "bg-[var(--agf-cta)] text-[var(--agf-ink)]",
+                  isKeuanganArea
+                    ? "bg-[var(--agf-warning)] text-[var(--agf-ink)]"
+                    : isProduksiArea
+                      ? "bg-[var(--agf-accent)] text-white"
+                      : isOpnameArea
+                        ? "bg-[var(--agf-success)] text-[var(--agf-ink)]"
+                        : "bg-[var(--agf-cta)] text-[var(--agf-ink)]",
                 )}
               >
-                {isProduksiArea ? (
+                {isKeuanganArea ? (
+                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                ) : isProduksiArea ? (
                   <Factory className="h-4 w-4" aria-hidden="true" />
                 ) : isOpnameArea ? (
                   <Package className="h-4 w-4" aria-hidden="true" />
@@ -200,29 +227,35 @@ export function StafShell({ children }: { children: ReactNode }) {
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-[var(--agf-ink)]">
-                  {isProduksiArea
-                    ? "Produksi Aurora"
-                    : isOpnameArea
-                      ? "Stok Opname"
-                      : "E-Commerce"}
+                  {isKeuanganArea
+                    ? "Keuangan"
+                    : isProduksiArea
+                      ? "Produksi Aurora"
+                      : isOpnameArea
+                        ? "Stok Opname"
+                        : "E-Commerce"}
                 </p>
                 <p className="truncate text-xs text-[var(--agf-ink-muted)]">
-                  {isProduksiArea
-                    ? "Batch QR & QC"
-                    : isOpnameArea
-                      ? "Gudang & Inventaris"
-                      : "7 menu aktif"}
+                  {isKeuanganArea
+                    ? "Khusus Owner"
+                    : isProduksiArea
+                      ? "Batch QR & QC"
+                      : isOpnameArea
+                        ? "Gudang & Inventaris"
+                        : "7 menu aktif"}
                 </p>
               </div>
             </div>
 
             <div>
               <p className="mb-1.5 px-2.5 text-xs font-bold uppercase tracking-wider text-[var(--agf-ink-muted)]">
-                {isProduksiArea
-                  ? "Alur produksi"
-                  : isOpnameArea
-                    ? "Menu gudang"
-                    : "Pesanan marketplace"}
+                {isKeuanganArea
+                  ? "Laporan & payout"
+                  : isProduksiArea
+                    ? "Alur produksi"
+                    : isOpnameArea
+                      ? "Menu gudang"
+                      : "Pesanan marketplace"}
               </p>
               <nav className="flex flex-col gap-0.5">
                 {navItems.map((item) => {
@@ -280,6 +313,13 @@ export function StafShell({ children }: { children: ReactNode }) {
                 className="flex-1 rounded-md bg-[var(--agf-canvas)] py-2 text-center text-xs font-bold text-[var(--agf-ink)]"
               >
                 Produksi
+              </Link>
+              <Link
+                href="/staf/keuangan"
+                onClick={() => setMobileOpen(false)}
+                className="flex-1 rounded-md bg-[var(--agf-canvas)] py-2 text-center text-xs font-bold text-[var(--agf-ink)]"
+              >
+                Keuangan
               </Link>
             </div>
             <nav className="flex flex-col gap-1" aria-label="Menu navigasi seluler">
