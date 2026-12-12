@@ -166,6 +166,7 @@ export default function ProduksiPage() {
   }, []);
 
   const peran = useMemo(() => profile?.peran ?? [], [profile]);
+  const isOwner = peran.includes("owner");
   const actor = { nama: profile?.nama ?? "Staf", peran };
   const articles = useMemo(() => (state ? opnameGetSnapshot().items : []), [state]);
 
@@ -236,6 +237,7 @@ export default function ProduksiPage() {
   }
 
   const kpiAktif = state.batches.filter((b) => b.tahap !== "diterima_gudang").length;
+  const kpiSelesai = summary.diterima_gudang;
   const totalSusut = state.batches.reduce((acc, b) => acc + computeBatchVariance(b).totalSusut, 0);
   const nilaiSusut = state.batches.reduce((acc, b) => acc + computeBatchVariance(b).nilaiSusutHpp, 0);
   const menungguGudang = summary.dilepas;
@@ -409,7 +411,9 @@ export default function ProduksiPage() {
           { label: "Batch berjalan", value: String(kpiAktif), hint: "Belum diterima gudang" },
           { label: "Menunggu konfirmasi gudang", value: String(menungguGudang), hint: "Sudah dilepas Finishing" },
           { label: "Total susut", value: `${totalSusut} psg`, hint: "Selisih serah + cacat + selisih terima" },
-          { label: "Nilai susut (HPP)", value: formatRupiah(nilaiSusut), hint: "Hanya terlihat Owner di rilis produksi" },
+          isOwner
+            ? { label: "Nilai susut (HPP)", value: formatRupiah(nilaiSusut), hint: "Khusus Owner · berdasarkan HPP" }
+            : { label: "Selesai diterima gudang", value: `${kpiSelesai} batch`, hint: "Sudah tercatat di Kartu Stok" },
         ].map((k) => (
           <div key={k.label} className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4">
             <p className="text-sm font-bold text-[var(--agf-ink-muted)]">{k.label}</p>

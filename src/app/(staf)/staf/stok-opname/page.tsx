@@ -62,27 +62,27 @@ const HEALTH_BADGE: Record<
 > = {
   aman: {
     label: "Stok Aman",
-    bg: "#ECFDF5",
-    fg: "#047857",
-    border: "#A7F3D0",
+    bg: "var(--agf-success-tint)",
+    fg: "var(--agf-ink)",
+    border: "var(--agf-success)",
   },
   menipis: {
     label: "Stok Menipis",
-    bg: "#FEFCE8",
-    fg: "#A16207",
-    border: "#FDE68A",
+    bg: "var(--agf-warning-tint)",
+    fg: "var(--agf-ink)",
+    border: "var(--agf-warning)",
   },
   selisih: {
     label: "Ada Adj.",
-    bg: "#FDF4FF",
-    fg: "#A21CAF",
-    border: "#F5D0FE",
+    bg: "var(--agf-accent-tint)",
+    fg: "var(--agf-ink)",
+    border: "var(--agf-accent)",
   },
   minus: {
     label: "Stok Minus",
-    bg: "#FEF2F2",
-    fg: "#B91C1C",
-    border: "#FECACA",
+    bg: "var(--agf-error-tint)",
+    fg: "var(--agf-ink)",
+    border: "var(--agf-error)",
   },
 };
 
@@ -135,16 +135,19 @@ export default function StokOpnamePage() {
 
   const canCount = canConductOpname(profile.peran);
   const canApprove = canApproveOpname(profile.peran);
+  const isOwner = profile.peran.includes("owner");
 
   const kpis = useMemo(() => {
     let totalPasang = 0;
     let nilaiHpp = 0;
+    let stokAman = 0;
     let perluPerhatian = 0;
     for (const item of state.items) {
       totalPasang += item.stokSistem;
       nilaiHpp += computeNilaiPersediaan(item);
       const h = evaluateStockHealth(item);
-      if (h !== "aman") perluPerhatian += 1;
+      if (h === "aman") stokAman += 1;
+      else perluPerhatian += 1;
     }
     const pendingApprovals = state.sessions.filter(
       (s) => s.status === "menunggu_approval",
@@ -153,6 +156,7 @@ export default function StokOpnamePage() {
       totalArtikel: state.items.length,
       totalPasang,
       nilaiHpp,
+      stokAman,
       perluPerhatian,
       pendingApprovals,
     };
@@ -326,9 +330,9 @@ export default function StokOpnamePage() {
           role="status"
           className="rounded-lg border px-4 py-3 text-sm font-semibold"
           style={{
-            backgroundColor: "#F0F9FF",
-            borderColor: "#BAE6FD",
-            color: "#0369A1",
+            backgroundColor: "var(--agf-cta-tint)",
+            borderColor: "var(--agf-cta)",
+            color: "var(--agf-ink)",
           }}
         >
           {toast}
@@ -362,14 +366,26 @@ export default function StokOpnamePage() {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Nilai Persediaan (HPP)
+              {isOwner ? "Nilai Persediaan (HPP)" : "Artikel Stok Aman"}
             </span>
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+            <CheckCircle2 className="h-5 w-5" style={{ color: "var(--agf-success)" }} />
           </div>
-          <p className="mt-2 text-2xl font-bold text-emerald-700">
-            {formatRupiah(kpis.nilaiHpp)}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">Berdasarkan HPP Tabel Referensi</p>
+          {isOwner ? (
+            <>
+              <p className="mt-2 text-2xl font-bold" style={{ color: "var(--agf-success)" }}>
+                {formatRupiah(kpis.nilaiHpp)}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">Khusus Owner · HPP Tabel Referensi</p>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-3xl font-bold" style={{ color: "var(--agf-success)" }}>
+                {kpis.stokAman}
+                <span className="ml-1.5 text-sm font-normal text-slate-500">artikel</span>
+              </p>
+              <p className="mt-1 text-xs text-slate-500">Di atas batas minimum gudang</p>
+            </>
+          )}
         </div>
 
         <div
@@ -493,8 +509,67 @@ export default function StokOpnamePage() {
             </div>
           </div>
 
+          {/* Daftar kartu mobile (320px - 767px) */}
+          <div className="flex flex-col gap-3 md:hidden">
+            {filteredItems.map((item) => {
+              const health = evaluateStockHealth(item);
+              const badge = HEALTH_BADGE[health];
+              const totalKeluar = computeTotalKeluar(item.keluar);
+              const nilai = computeNilaiPersediaan(item);
+              return (
+                <article
+                  key={item.id}
+                  className="rounded-xl border p-4"
+                  style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-[var(--agf-ink)]">{item.nama}</p>
+                      <p className="font-mono text-xs text-[var(--agf-ink-muted)]">
+                        {item.sku} · {item.lokasiRak} · {item.kategori}
+                      </p>
+                    </div>
+                    <span
+                      className="inline-flex h-8 shrink-0 items-center rounded-full border px-2.5 text-xs font-bold"
+                      style={{ backgroundColor: badge.bg, color: badge.fg, borderColor: badge.border }}
+                    >
+                      {badge.label}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-5 gap-1 rounded-lg bg-[var(--agf-canvas)] p-2 text-center text-xs">
+                    <div>
+                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Awal</span>
+                      <strong>{item.stokAwal}</strong>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Masuk</span>
+                      <strong className="text-emerald-700">+{item.masukPo}</strong>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Keluar</span>
+                      <strong className="text-rose-700">-{totalKeluar}</strong>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Adj.</span>
+                      <strong>{item.adjustment > 0 ? `+${item.adjustment}` : item.adjustment}</strong>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Akhir</span>
+                      <strong className={item.stokSistem < 0 ? "text-red-700" : ""}>{item.stokSistem}</strong>
+                    </div>
+                  </div>
+                  {isOwner && (
+                    <p className="mt-2 text-xs text-[var(--agf-ink-muted)]">
+                      HPP {formatRupiah(item.hpp)} · Nilai {formatRupiah(nilai)}
+                    </p>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
           <div
-            className="overflow-x-auto rounded-xl border"
+            className="hidden overflow-x-auto rounded-xl border md:block"
             style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
           >
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
@@ -507,7 +582,7 @@ export default function StokOpnamePage() {
                   <th className="px-3 py-3 text-right text-rose-700">Keluar (5 Kanal)</th>
                   <th className="px-3 py-3 text-right text-fuchsia-700">Adj.</th>
                   <th className="px-3 py-3 text-right">Stok Akhir</th>
-                  <th className="px-3 py-3 text-right">HPP / Nilai</th>
+                  {isOwner && <th className="px-3 py-3 text-right">HPP / Nilai</th>}
                   <th className="px-4 py-3">Status</th>
                 </tr>
               </thead>
@@ -567,12 +642,14 @@ export default function StokOpnamePage() {
                           {item.stokSistem}
                         </span>
                       </td>
-                      <td className="px-3 py-3.5 text-right">
-                        <p className="text-xs font-semibold text-slate-800">
-                          {formatRupiah(item.hpp)}
-                        </p>
-                        <p className="text-[11px] text-slate-500">{formatRupiah(nilai)}</p>
-                      </td>
+                      {isOwner && (
+                        <td className="px-3 py-3.5 text-right">
+                          <p className="text-xs font-semibold text-slate-800">
+                            {formatRupiah(item.hpp)}
+                          </p>
+                          <p className="text-[11px] text-slate-500">{formatRupiah(nilai)}</p>
+                        </td>
+                      )}
                       <td className="px-4 py-3.5">
                         <span
                           className="inline-flex h-8 items-center rounded-full border px-3 text-xs font-bold"
@@ -631,7 +708,8 @@ export default function StokOpnamePage() {
               >
                 {state.items.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.nama} ({item.kategori}) — HPP {formatRupiah(item.hpp)}
+                    {item.nama} ({item.kategori})
+                    {isOwner ? ` — HPP ${formatRupiah(item.hpp)}` : ""}
                   </option>
                 ))}
               </select>
@@ -730,9 +808,9 @@ export default function StokOpnamePage() {
                   <th className="px-4 py-3">Tgl &amp; Batch</th>
                   <th className="px-4 py-3">Catatan Oven / PO</th>
                   <th className="px-4 py-3">Produk &amp; Kategori</th>
-                  <th className="px-3 py-3 text-right">HPP</th>
+                  {isOwner && <th className="px-3 py-3 text-right">HPP</th>}
                   <th className="px-3 py-3 text-right">Qty</th>
-                  <th className="px-4 py-3 text-right">Total</th>
+                  {isOwner && <th className="px-4 py-3 text-right">Total</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -749,15 +827,19 @@ export default function StokOpnamePage() {
                       <p className="font-semibold text-slate-900">{rec.namaArtikel}</p>
                       <p className="text-xs text-slate-500">{rec.kategori}</p>
                     </td>
-                    <td className="px-3 py-3 text-right text-slate-700">
-                      {formatRupiah(rec.hpp)}
-                    </td>
+                    {isOwner && (
+                      <td className="px-3 py-3 text-right text-slate-700">
+                        {formatRupiah(rec.hpp)}
+                      </td>
+                    )}
                     <td className="px-3 py-3 text-right font-bold text-emerald-700">
                       +{rec.qty}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-900">
-                      {formatRupiah(rec.total)}
-                    </td>
+                    {isOwner && (
+                      <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                        {formatRupiah(rec.total)}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -846,8 +928,13 @@ export default function StokOpnamePage() {
                         </h2>
                         <p className="text-xs text-slate-500">
                           Oleh {activeSession.dibuatOleh} · Cocok: {summary.cocok}/{summary.totalSku}{" "}
-                          · Selisih: {summary.selisihItem} artikel (Dampak HPP:{" "}
-                          <strong>{formatRupiah(summary.dampakNilaiHpp)}</strong>)
+                          · Selisih: {summary.selisihItem} artikel
+                          {isOwner && (
+                            <>
+                              {" "}
+                              (Dampak HPP: <strong>{formatRupiah(summary.dampakNilaiHpp)}</strong>)
+                            </>
+                          )}
                         </p>
                       </div>
 
@@ -1015,7 +1102,7 @@ export default function StokOpnamePage() {
                       <p className="mt-0.5 text-xs text-slate-500">
                         Diajukan oleh {session.dibuatOleh} · Selisih: {summary.selisihItem} artikel
                         ({summary.totalSelisihUnit > 0 ? `+${summary.totalSelisihUnit}` : summary.totalSelisihUnit}{" "}
-                        unit · Dampak HPP {formatRupiah(summary.dampakNilaiHpp)})
+                        unit{isOwner ? ` · Dampak HPP ${formatRupiah(summary.dampakNilaiHpp)}` : ""})
                       </p>
                     </div>
                     <span
@@ -1203,7 +1290,7 @@ export default function StokOpnamePage() {
                     <th className="px-4 py-3">Deskripsi</th>
                     <th className="px-4 py-3">Artikel</th>
                     <th className="px-3 py-3 text-right">Qty</th>
-                    <th className="px-4 py-3 text-right">Total HPP</th>
+                    {isOwner && <th className="px-4 py-3 text-right">Total HPP</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1216,9 +1303,11 @@ export default function StokOpnamePage() {
                         <p className="text-xs text-slate-500">{rec.kategori}</p>
                       </td>
                       <td className="px-3 py-3 text-right font-bold text-rose-700">-{rec.qty}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-900">
-                        {formatRupiah(rec.total)}
-                      </td>
+                      {isOwner && (
+                        <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                          {formatRupiah(rec.total)}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

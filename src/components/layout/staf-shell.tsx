@@ -7,6 +7,7 @@ import {
   Factory,
   FlaskConical,
   LayoutGrid,
+  Lock,
   LogIn,
   Menu,
   Package,
@@ -73,6 +74,7 @@ export function StafShell({ children }: { children: ReactNode }) {
 
   const isAuthOrPortal =
     pathname === "/staf/login" || pathname === "/staf/portal";
+  const isOwner = profile ? profile.peran.includes("owner") : false;
   const isOpnameArea = pathname.startsWith("/staf/stok-opname");
   const isProduksiArea = pathname.startsWith("/staf/produksi");
   const isKeuanganArea = pathname.startsWith("/staf/keuangan");
@@ -171,6 +173,7 @@ export function StafShell({ children }: { children: ReactNode }) {
               >
                 <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Keuangan</span>
+                {!isOwner && <Lock className="h-3 w-3 opacity-75" aria-hidden="true" />}
               </Link>
             </nav>
           </div>

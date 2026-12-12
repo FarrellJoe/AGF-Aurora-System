@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "A Good Foot (AGF) — Modul Omnichannel Pesanan",
-  description: "Sistem internal pengelolaan pesanan omnichannel A Good Foot.",
+  title: "A Good Foot (AGF) · Aurora System",
+  description:
+    "Sistem internal terpadu A Good Foot (AGF) & Aurora: Omnichannel Pesanan, Kartu Stok & Opname, Produksi QR Batch, dan Keuangan.",
 };
 
 export default function RootLayout({
