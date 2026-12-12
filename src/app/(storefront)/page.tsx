@@ -37,17 +37,17 @@ export default function StorefrontHomePage() {
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
-                href="/staf/pesanan"
+                href="/staf/login"
                 className="inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
               >
-                <span>Buka daftar pesanan</span>
+                <span>Masuk &amp; pilih peran</span>
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </Link>
               <Link
-                href="/staf/simulator"
+                href="/staf/portal"
                 className="inline-flex h-12 items-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-6 text-base font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
               >
-                <span>Buka simulator kanal</span>
+                <span>Buka Portal Sistem</span>
               </Link>
             </div>
           </div>
