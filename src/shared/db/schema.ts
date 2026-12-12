@@ -440,3 +440,68 @@ export const tiketRetur = pgTable(
     index("ix_tiket_retur_pesanan").on(table.pesananId),
   ],
 );
+
+// === Modul Stok Opname & Gudang ===
+
+export const stokGudang = pgTable(
+  "stok_gudang",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    itemId: bigint("item_id", { mode: "number" })
+      .notNull()
+      .unique()
+      .references(() => item.id, { onDelete: "restrict" }),
+    lokasiRak: varchar("lokasi_rak", { length: 40 }).notNull(),
+    stokSistem: integer("stok_sistem").notNull().default(0),
+    stokMinimum: integer("stok_minimum").notNull().default(15),
+    diubahAt: timestamp("diubah_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("chk_stok_sistem_nonneg", sql`${table.stokSistem} >= 0`)],
+);
+
+export const sesiOpname = pgTable(
+  "sesi_opname",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    kodeSesi: varchar("kode_sesi", { length: 40 }).notNull().unique(),
+    lokasi: varchar("lokasi", { length: 80 }).notNull(),
+    status: varchar("status", { length: 24 }).notNull().default("berjalan"),
+    dibuatOleh: bigint("dibuat_oleh", { mode: "number" })
+      .notNull()
+      .references(() => pengguna.id, { onDelete: "restrict" }),
+    disetujuiOleh: bigint("disetujui_oleh", { mode: "number" }).references(
+      () => pengguna.id,
+      { onDelete: "set null" },
+    ),
+    catatanApproval: varchar("catatan_approval", { length: 300 }),
+    mulaiAt: timestamp("mulai_at", { withTimezone: true }).notNull().defaultNow(),
+    selesaiAt: timestamp("selesai_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "chk_sesi_opname_status",
+      sql`${table.status} IN ('berjalan','menunggu_approval','disetujui','ditolak')`,
+    ),
+  ],
+);
+
+export const barisOpname = pgTable(
+  "baris_opname",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    sesiId: bigint("sesi_id", { mode: "number" })
+      .notNull()
+      .references(() => sesiOpname.id, { onDelete: "cascade" }),
+    itemId: bigint("item_id", { mode: "number" })
+      .notNull()
+      .references(() => item.id, { onDelete: "restrict" }),
+    stokSistem: integer("stok_sistem").notNull(),
+    stokFisik: integer("stok_fisik"),
+    selisih: integer("selisih"),
+    catatan: varchar("catatan", { length: 200 }),
+  },
+  (table) => [
+    unique("uq_baris_opname_sesi_item").on(table.sesiId, table.itemId),
+    index("ix_baris_opname_sesi").on(table.sesiId),
+  ],
+);
