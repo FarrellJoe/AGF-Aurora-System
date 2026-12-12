@@ -3,6 +3,7 @@
 import {
   AlertCircle,
   ArrowRight,
+  Factory,
   FlaskConical,
   LogIn,
   Package,
@@ -24,6 +25,7 @@ const ROLE_ICON: Record<string, typeof ShieldCheck> = {
   sales_admin: ShoppingBag,
   warehouse: Package,
   demo_tester: FlaskConical,
+  produksi: Factory,
 };
 
 export default function StafLoginPage() {

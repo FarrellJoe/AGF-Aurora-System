@@ -40,7 +40,17 @@ export const DEMO_ROLE_PROFILES: readonly ActiveStaffProfile[] = [
     jabatanLabel: "Warehouse Staff",
     peran: ["warehouse"],
     deskripsiAkses:
-      "Jalankan sesi Stok Opname fisik, catat selisih, ajukan approval ke Owner, dan pantau pesanan (read-only).",
+      "Jalankan sesi Stok Opname fisik, catat selisih, ajukan approval ke Owner, konfirmasi terima batch dari Aurora, dan pantau pesanan (read-only).",
+    mode: "demo",
+  },
+  {
+    id: 5,
+    login: "produksi@aurora.id",
+    nama: "Tim Produksi Aurora",
+    jabatanLabel: "Rajut, Finishing & QC",
+    peran: ["produksi"],
+    deskripsiAkses:
+      "Buat batch rajut, catat serah obras/makloon, terbitkan QR batch sebelum oven, catat hasil QC, dan lepas barang baik ke Gudang AGF.",
     mode: "demo",
   },
   {

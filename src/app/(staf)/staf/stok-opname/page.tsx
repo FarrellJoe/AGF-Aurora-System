@@ -313,7 +313,7 @@ export default function StokOpnamePage() {
             onClick={handleCreateSession}
             disabled={!canCount}
             className="inline-flex h-12 items-center gap-2 rounded-lg px-5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ backgroundColor: "var(--agf-cyan)", color: "var(--agf-ink)" }}
+            style={{ backgroundColor: "var(--agf-cta)", color: "var(--agf-ink)" }}
           >
             <Plus className="h-4 w-4" />
             Mulai Sesi Opname
@@ -696,7 +696,7 @@ export default function StokOpnamePage() {
               type="submit"
               disabled={!canCount}
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg px-5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ backgroundColor: "var(--agf-cyan)", color: "var(--agf-ink)" }}
+              style={{ backgroundColor: "var(--agf-cta)", color: "var(--agf-ink)" }}
             >
               <ArrowDownRight className="h-4 w-4" />
               Simpan PO Masuk ke Kartu Stok
@@ -815,7 +815,7 @@ export default function StokOpnamePage() {
               onClick={handleCreateSession}
               disabled={!canCount}
               className="inline-flex h-12 items-center gap-2 rounded-lg px-5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ backgroundColor: "var(--agf-cyan)", color: "var(--agf-ink)" }}
+              style={{ backgroundColor: "var(--agf-cta)", color: "var(--agf-ink)" }}
             >
               <Plus className="h-4 w-4" />
               Buat Sesi Hitung
@@ -857,7 +857,7 @@ export default function StokOpnamePage() {
                           onClick={() => handleSubmitApproval(activeSession.id)}
                           disabled={!canCount}
                           className="inline-flex h-12 items-center gap-2 rounded-lg px-5 text-sm font-bold"
-                          style={{ backgroundColor: "var(--agf-cyan)", color: "var(--agf-ink)" }}
+                          style={{ backgroundColor: "var(--agf-cta)", color: "var(--agf-ink)" }}
                         >
                           <ShieldCheck className="h-4 w-4" />
                           Ajukan Approval Adj. ke Owner
@@ -1091,7 +1091,7 @@ export default function StokOpnamePage() {
                         type="button"
                         onClick={() => handleDecide(session.id, "disetujui")}
                         className="inline-flex h-12 items-center gap-2 rounded-lg px-5 text-sm font-bold text-white"
-                        style={{ backgroundColor: "var(--agf-emerald)" }}
+                        style={{ backgroundColor: "var(--agf-success)" }}
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         Setujui &amp; Terapkan Adj.

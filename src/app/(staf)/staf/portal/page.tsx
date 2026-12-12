@@ -31,6 +31,7 @@ export default function StafPortalPage() {
   const canOpenSimulator = roles.includes("owner") || roles.includes("demo_tester");
   const canApproveOpname = roles.includes("owner");
   const canConductOpname = roles.includes("owner") || roles.includes("warehouse");
+  const canRunProduction = roles.includes("owner") || roles.includes("produksi");
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -60,7 +61,7 @@ export default function StafPortalPage() {
       </div>
 
       {/* Modul Aktif */}
-      <section aria-label="Sistem internal aktif" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <section aria-label="Sistem internal aktif" className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {/* Modul 1: Omnichannel Pesanan */}
         <article className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
           <div>
@@ -120,10 +121,42 @@ export default function StafPortalPage() {
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Link>
         </article>
+
+        {/* Modul 3: Produksi & Tracker QR Batch */}
+        <article className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--agf-accent)] text-white">
+                <Factory className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <span className="inline-flex h-7 items-center rounded-full bg-[var(--agf-accent-tint)] px-3 text-xs font-bold text-[var(--agf-ink)]">
+                {canRunProduction
+                  ? "Akses Produksi & QC"
+                  : canConductOpname
+                    ? "Konfirmasi Terima Gudang"
+                    : "Mode Telusuri"}
+              </span>
+            </div>
+            <h2 className="mt-4 text-xl font-semibold text-[var(--agf-ink)]">
+              Produksi &amp; Batch QR
+            </h2>
+            <p className="mt-1.5 text-sm text-[var(--agf-ink-muted)]">
+              Lacak batch rajut Aurora, serah obras/makloon, terbitkan QR batch sebelum oven,
+              catat QC, dan konfirmasi terima ke Kartu Stok AGF.
+            </p>
+          </div>
+          <Link
+            href="/staf/produksi"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
+          >
+            <span>Buka Produksi &amp; QR</span>
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </Link>
+        </article>
       </section>
 
       {/* Modul Pendukung & Roadmap Internal */}
-      <section aria-label="Modul pendukung dan mendatang" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <section aria-label="Modul pendukung dan mendatang" className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <article className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-5">
           <div>
             <div className="flex items-center justify-between">
@@ -145,24 +178,6 @@ export default function StafPortalPage() {
           >
             Buka Simulator
           </Link>
-        </article>
-
-        <article className="flex flex-col justify-between gap-4 rounded-xl border border-dashed border-[var(--agf-border)] bg-[var(--agf-canvas)] p-5 opacity-80">
-          <div>
-            <div className="flex items-center justify-between">
-              <Factory className="h-5 w-5 text-[var(--agf-ink-muted)]" aria-hidden="true" />
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--agf-ink-muted)]">
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                Tahap berikutnya
-              </span>
-            </div>
-            <h3 className="mt-3 text-base font-semibold text-[var(--agf-ink)]">
-              Produksi &amp; Batch QR
-            </h3>
-            <p className="mt-1 text-sm text-[var(--agf-ink-muted)]">
-              Pelacakan batch mesin kaos kaki AGF-BCH dan QC jahitan.
-            </p>
-          </div>
         </article>
 
         <article className="flex flex-col justify-between gap-4 rounded-xl border border-dashed border-[var(--agf-border)] bg-[var(--agf-canvas)] p-5 opacity-80">
