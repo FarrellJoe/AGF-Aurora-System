@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, Menu, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { ArrowRight, LogIn, Menu, Minus, Plus, ShoppingBag, User, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { FitLookGuideModal } from "@/components/storefront/fit-look-guide-modal";
 import { AgfPixelLogo } from "@/components/storefront/sock-visual";
@@ -12,6 +12,7 @@ import {
   sfOpenFitGuide,
   sfRemoveCartItem,
   sfSubscribe,
+  sfToast,
   sfUpdateCartQty,
   type CartItem,
 } from "@/shared/demo/storefront-store";
@@ -30,12 +31,12 @@ const NAV_LINKS = [
 
 export function StorefrontShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchText, setSearchText] = useState("");
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginNama, setLoginNama] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,11 +62,14 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
   const totalCount = cart.reduce((acc, c) => acc + c.qty, 0);
   const subtotal = cart.reduce((acc, c) => acc + c.hargaSatuan * c.qty, 0);
 
-  function handleSearchSubmit(e: FormEvent) {
+  function handleCustomerLogin(e: FormEvent) {
     e.preventDefault();
-    const q = searchText.trim();
-    router.push(q ? `/?q=${encodeURIComponent(q)}#koleksi` : "/#koleksi");
-    setSearchOpen(false);
+    const cleaned = loginEmail.trim();
+    if (!cleaned) return;
+    const displayName = cleaned.includes("@") ? cleaned.split("@")[0]! : cleaned;
+    setLoginNama(displayName);
+    setLoginOpen(false);
+    sfToast(`Selamat datang, ${displayName}!`);
   }
 
   return (
@@ -111,36 +115,24 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
 
           {/* Right Utility Actions */}
           <div className="flex items-center gap-2">
-            {searchOpen ? (
-              <form onSubmit={handleSearchSubmit} className="flex items-center">
-                <input
-                  type="search"
-                  autoFocus
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="Cari produk…"
-                  aria-label="Cari produk"
-                  className="h-[42px] w-[180px] border border-[#111111] bg-white px-3 text-sm text-[#111111] sm:w-[230px]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(false)}
-                  aria-label="Tutup pencarian"
-                  className="inline-flex h-[42px] w-[42px] items-center justify-center border border-l-0 border-[#111111] hover:bg-[#f6f3ed]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Buka pencarian"
-                className="inline-flex h-11 w-11 items-center justify-center text-[#111111] hover:bg-[#f6f3ed]"
-              >
-                <Search className="h-5 w-5" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setLoginOpen(true)}
+              aria-label={loginNama ? `Akun ${loginNama}` : "Masuk akun pelanggan"}
+              className="inline-flex h-11 items-center gap-2 border border-[#111111] px-3.5 text-xs font-bold uppercase tracking-[0.06em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-white"
+            >
+              {loginNama ? (
+                <>
+                  <User className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden max-w-[110px] truncate sm:inline">{loginNama}</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">Masuk</span>
+                </>
+              )}
+            </button>
 
             <button
               type="button"
@@ -376,6 +368,102 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Customer Login Modal */}
+      {loginOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLoginOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Masuk akun pelanggan AGF"
+            className="w-full max-w-md bg-white p-6 text-[#111111] shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[#e4e4e4] pb-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#66635d]">
+                  AKUN PELANGGAN AGF
+                </p>
+                <h2 className="mt-1 text-2xl font-bold uppercase tracking-[-0.02em]">
+                  {loginNama ? `Halo, ${loginNama}` : "Masuk ke Akunmu"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLoginOpen(false)}
+                aria-label="Tutup modal masuk"
+                className="inline-flex h-11 w-11 items-center justify-center border border-[#111111] hover:bg-[#111111] hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {loginNama ? (
+              <div className="mt-5 space-y-4">
+                <p className="text-sm text-[#66635d]">
+                  Anda sedang masuk sebagai <strong className="text-[#111111]">{loginNama}</strong>.
+                  Lacak pesanan atau ajukan retur mandiri langsung dari halaman Checkout.
+                </p>
+                <div className="flex gap-3">
+                  <Link
+                    href="/checkout"
+                    onClick={() => setLoginOpen(false)}
+                    className="inline-flex h-12 flex-1 items-center justify-center bg-[#111111] px-4 text-xs font-bold uppercase tracking-[0.06em] text-white"
+                  >
+                    Riwayat &amp; Lacak Pesanan
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginNama(null);
+                      setLoginEmail("");
+                      setLoginOpen(false);
+                      sfToast("Anda telah keluar dari akun.");
+                    }}
+                    className="inline-flex h-12 items-center justify-center border border-[#111111] px-4 text-xs font-bold uppercase tracking-[0.06em] text-[#111111]"
+                  >
+                    Keluar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleCustomerLogin} className="mt-5 space-y-4">
+                <div>
+                  <label
+                    htmlFor="sf-login-email"
+                    className="block text-xs font-bold uppercase tracking-[0.08em] text-[#111111]"
+                  >
+                    Email atau Nomor WhatsApp
+                  </label>
+                  <input
+                    id="sf-login-email"
+                    type="text"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="contoh: nadia@email.com atau 0812..."
+                    className="mt-1.5 h-12 w-full border border-[#111111] bg-white px-3.5 text-sm text-[#111111]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 bg-[#bd3628] px-5 text-sm font-bold uppercase tracking-[0.05em] text-white transition-opacity hover:opacity-90"
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span>Masuk</span>
+                </button>
+                <p className="text-center text-xs text-[#66635d]">
+                  Mode simulasi storefront — masuk untuk menyimpan wishlist &amp; memantau pesanan.
+                </p>
+              </form>
+            )}
           </div>
         </div>
       )}

@@ -1,6 +1,16 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Cloud, Heart, Leaf, Truck } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  Eye,
+  Heart,
+  Leaf,
+  ShoppingBag,
+  Sparkles,
+  Star,
+} from "lucide-react";
 import Image from "next/image";
 import {
   useCallback,
@@ -31,7 +41,7 @@ function formatRp(n: number): string {
   return `Rp${new Intl.NumberFormat("id-ID").format(n)}`;
 }
 
-/** Foto studio asli kaos kaki AGF untuk panggung utama & thumbnail rail Hero */
+/** Foto cut-out transparan 3D kaos kaki AGF untuk panggung utama & thumbnail rail Hero */
 function HeroSockPhoto({
   product,
   size = "hero",
@@ -43,28 +53,37 @@ function HeroSockPhoto({
 }) {
   const isHero = size === "hero";
   const photo = product.images[0];
-  if (!photo) {
+  const src = product.heroCutoutSrc ?? photo?.src;
+  if (!src) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#e8e2d6] text-[10px] font-bold text-[#66635d]">
+      <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[#66635d]">
         {product.id}
       </div>
     );
   }
   return (
-    <div
-      className={
-        isHero
-          ? "relative h-full w-full overflow-hidden rounded-[22px] border-[4px] border-white/90 bg-[#eef0ec] shadow-[0_24px_48px_rgba(0,0,0,0.24)]"
-          : "relative h-full w-full overflow-hidden rounded-full bg-[#eef0ec]"
-      }
-    >
+    <div className="relative h-full w-full">
       <Image
-        src={photo.src}
-        alt={isHero ? photo.alt : ""}
+        src={src}
+        alt={isHero ? (photo?.alt ?? product.nama) : ""}
         fill
         priority={priority}
-        sizes={isHero ? "(max-width: 768px) 240px, 320px" : "68px"}
-        className={isHero ? "object-contain object-center p-1" : "object-cover object-center"}
+        sizes={isHero ? "(max-width: 768px) 260px, 340px" : "68px"}
+        className={
+          isHero
+            ? "object-contain object-center transition-transform duration-300 group-hover:scale-[1.04]"
+            : "object-contain object-center p-1"
+        }
+        style={
+          isHero
+            ? {
+                filter:
+                  "drop-shadow(0 22px 24px color-mix(in srgb, var(--sh) 42%, transparent)) drop-shadow(0 6px 10px color-mix(in srgb, var(--sh) 22%, transparent))",
+              }
+            : {
+                filter: "drop-shadow(0 3px 4px color-mix(in srgb, var(--sh) 28%, transparent))",
+              }
+        }
       />
     </div>
   );
@@ -107,7 +126,7 @@ function HexBadge({
 /** Ikon 13-titik rajutan breathable */
 function KnitDotsIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
       <circle cx="12" cy="4" r="1.6" />
       <circle cx="8" cy="8" r="1.6" />
       <circle cx="12" cy="8" r="1.6" />
@@ -125,26 +144,6 @@ function KnitDotsIcon() {
   );
 }
 
-/** Ikon kubus isometrik pengiriman */
-function IsometricCubeIcon() {
-  return (
-    <svg viewBox="0 0 40 40" className="h-6 w-6" aria-hidden="true">
-      <polygon points="20,4 35,12 35,28 20,36 5,28 5,12" fill="var(--esp)" />
-      <polyline
-        points="5,12 20,20 35,12"
-        fill="none"
-        stroke="var(--gold)"
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-      <line x1="20" y1="20" x2="20" y2="36" stroke="var(--gold)" strokeWidth="2.2" />
-    </svg>
-  );
-}
-
-const FREE_SHIPPING_TARGET = 100000;
-const BASE_SHIPPING_PROGRESS = 85000;
-
 export function AgfHeroSelector({
   onOpenDetail,
 }: {
@@ -155,7 +154,6 @@ export function AgfHeroSelector({
   const [autoplay, setAutoplay] = useState<boolean>(true);
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
   const [cartCount, setCartCount] = useState<number>(0);
-  const [cartSubtotal, setCartSubtotal] = useState<number>(0);
   const [bagSquish, setBagSquish] = useState<boolean>(false);
   const [flyer, setFlyer] = useState<{
     product: StoreProduct;
@@ -178,12 +176,11 @@ export function AgfHeroSelector({
     [current.productId],
   );
 
-  // Sinkronkan jumlah & subtotal keranjang
+  // Sinkronkan jumlah keranjang
   useEffect(() => {
     const sync = () => {
       const s = sfGetState();
       setCartCount(s.cart.reduce((acc, c) => acc + c.qty, 0));
-      setCartSubtotal(s.cart.reduce((acc, c) => acc + c.hargaSatuan * c.qty, 0));
     };
     sync();
     return sfSubscribe(sync);
@@ -251,10 +248,10 @@ export function AgfHeroSelector({
       m.y += (trg.y - m.y) * 0.07;
 
       if (floatRef.current) {
-        floatRef.current.style.transform = `translate3d(${(m.x * 10).toFixed(2)}px, ${(bob * -8).toFixed(2)}px, 0) rotateY(${(m.x * 9).toFixed(2)}deg) rotateX(${(-m.y * 5).toFixed(2)}deg)`;
+        floatRef.current.style.transform = `translate3d(${(m.x * 12).toFixed(2)}px, ${(bob * -9).toFixed(2)}px, 32px) rotateY(${(m.x * 15).toFixed(2)}deg) rotateX(${(-m.y * 9).toFixed(2)}deg) rotateZ(${(m.x * 2 - 2).toFixed(2)}deg)`;
       }
       if (shadowRef.current) {
-        shadowRef.current.style.transform = `translateX(-50%) scale(${(1 + bob * 0.05).toFixed(3)}, 1)`;
+        shadowRef.current.style.transform = `translateX(calc(-50% + ${(m.x * 8).toFixed(1)}px)) scale(${(1 - bob * 0.08).toFixed(3)}, 1)`;
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -361,12 +358,6 @@ export function AgfHeroSelector({
     touchStartRef.current = null;
   }
 
-  const shippingValue = Math.min(
-    FREE_SHIPPING_TARGET,
-    BASE_SHIPPING_PROGRESS + cartSubtotal,
-  );
-  const shippingPct = Math.round((shippingValue / FREE_SHIPPING_TARGET) * 100);
-  const isFreeShipping = shippingValue >= FREE_SHIPPING_TARGET;
   const isWishlisted = Boolean(wishlist[currentProduct.id]);
 
   // Offset rail thumbnail agar item aktif selalu berada di tengah rail
@@ -399,7 +390,7 @@ export function AgfHeroSelector({
       <div className="relative mx-auto flex min-h-[calc(100svh-76px)] max-w-[1440px] flex-col justify-between px-4 py-5 md:px-10 md:py-6">
         {/* TOP ROW: Account (Kiri) + Product Panel (Kanan) — overlay di desktop agar panggung tengah tetap pas 1 layar */}
         <div className="relative z-20 flex flex-wrap items-start justify-between gap-4 md:pointer-events-none">
-          {/* 1. Account Block */}
+          {/* 1. Rating & Best Seller Block */}
           <div className="pointer-events-auto flex items-center gap-3 md:gap-4">
             <HexBadge sizeClass="h-14 w-12 md:h-[74px] md:w-[66px]">
               <div className="h-9 w-9 md:h-11 md:w-11">
@@ -408,9 +399,12 @@ export function AgfHeroSelector({
             </HexBadge>
             <div>
               <p className="text-xs font-semibold leading-tight opacity-85 md:text-sm">
-                Poin Member AGF
+                Rating Pembeli
               </p>
-              <p className="text-xl font-extrabold leading-tight md:text-2xl">2.230</p>
+              <p className="flex items-center gap-1 text-xl font-extrabold leading-tight md:text-2xl">
+                <span>4.9</span>
+                <Star className="h-4 w-4 fill-current md:h-5 md:w-5" aria-hidden="true" />
+              </p>
             </div>
             <span
               className="ml-1 inline-flex items-center rounded-lg px-3 py-1 text-xs font-extrabold uppercase tracking-[0.04em]"
@@ -420,7 +414,7 @@ export function AgfHeroSelector({
                 boxShadow: "0 2.5px 0 color-mix(in srgb, var(--tip) 60%, transparent)",
               }}
             >
-              GOLD
+              BEST SELLER
             </span>
           </div>
 
@@ -451,96 +445,86 @@ export function AgfHeroSelector({
                   <span className="text-base font-extrabold md:text-lg">{current.num}</span>
                 </HexBadge>
               </div>
-
-              {/* 3 Feature Rows (desktop) */}
-              <div className="mt-1 hidden flex-col items-end gap-1 md:flex">
-                {[
-                  { title: "Rajutan empuk", sub: "BANTALAN", icon: <Cloud className="h-5 w-5" /> },
-                  { title: "Katun breathable", sub: "BAHAN", icon: <KnitDotsIcon /> },
-                  { title: "Produksi Aurora", sub: "LOKAL", icon: <Leaf className="h-5 w-5" /> },
-                ].map((feat) => (
-                  <div key={feat.title} className="flex items-center gap-3 pr-2">
-                    <div className="text-right">
-                      <p className="text-sm font-bold leading-tight">{feat.title}</p>
-                      <p
-                        className="text-[10px] font-semibold uppercase tracking-[0.16em]"
-                        style={{ color: "var(--sub)" }}
-                      >
-                        {feat.sub}
-                      </p>
-                    </div>
-                    <HexBadge sizeClass="h-[52px] w-[46px]">{feat.icon}</HexBadge>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>
 
-        {/* CENTER STAGE: Giant White Name + Floating AGF Sock + Shadow */}
-        <div className="relative my-auto flex flex-1 items-center justify-center py-2 md:py-0">
-          {/* 3. Giant White Model Name behind sock (z-1) */}
+        {/* CENTER STAGE: Split Giant White Name + Floating 3D AGF Sock + Grounded Shadow */}
+        <div className="relative my-auto flex flex-1 items-center justify-center py-4 md:py-2">
+          {/* 3. Giant White Model Name split left & right so sock NEVER blocks the words (z-1) */}
           <div
             key={`name-${current.num}`}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-center gap-[0.45em] overflow-hidden whitespace-nowrap font-black tracking-[-0.05em] text-white"
+            className="pointer-events-none absolute inset-x-0 z-10 grid grid-cols-[1fr_140px_1fr] items-center overflow-hidden whitespace-nowrap font-black tracking-[-0.04em] text-white sm:grid-cols-[1fr_190px_1fr] md:grid-cols-[1fr_255px_1fr] lg:grid-cols-[1fr_290px_1fr]"
             style={{
-              fontSize: "clamp(42px, 9vw, 132px)",
+              fontSize: "clamp(32px, 7.6vw, 128px)",
               lineHeight: 0.96,
               textShadow: "0 12px 32px color-mix(in srgb, var(--sh) 14%, transparent)",
             }}
           >
-            {current.displayWords.map((word, wIdx) => (
-              <span key={`${word}-${wIdx}`} className="inline-flex overflow-hidden pb-2">
-                {word.split("").map((ch, cIdx) => (
-                  <span
-                    key={`${ch}-${cIdx}`}
-                    className="agf-hero-letter"
-                    style={{ animationDelay: `${(wIdx * 5 + cIdx) * 32}ms` }}
-                  >
-                    {ch}
-                  </span>
-                ))}
-              </span>
-            ))}
+            <span className="inline-flex justify-end overflow-hidden pb-2 pr-1 md:pr-2">
+              {current.displayWords[0].split("").map((ch, cIdx) => (
+                <span
+                  key={`w0-${ch}-${cIdx}`}
+                  className="agf-hero-letter"
+                  style={{ animationDelay: `${cIdx * 32}ms` }}
+                >
+                  {ch}
+                </span>
+              ))}
+            </span>
+            <span aria-hidden="true" />
+            <span className="inline-flex justify-start overflow-hidden pb-2 pl-1 md:pl-2">
+              {current.displayWords[1].split("").map((ch, cIdx) => (
+                <span
+                  key={`w1-${ch}-${cIdx}`}
+                  className="agf-hero-letter"
+                  style={{ animationDelay: `${(current.displayWords[0].length + cIdx) * 32}ms` }}
+                >
+                  {ch}
+                </span>
+              ))}
+            </span>
           </div>
 
-          {/* 4. Shadow (z-1) */}
-          <div
-            ref={shadowRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-3 left-1/2 z-10 h-7 w-[260px] -translate-x-1/2 rounded-full blur-[3px] md:bottom-6 md:h-9 md:w-[390px]"
-            style={{
-              background:
-                "radial-gradient(closest-side, color-mix(in srgb, var(--sh) 36%, transparent) 0%, color-mix(in srgb, var(--sh) 14%, transparent) 60%, transparent 100%)",
-            }}
-          />
-
-          {/* 5. Big Floating AGF Sock (z-2) */}
-          <div
-            ref={floatRef}
-            className="relative z-20"
-            style={{ perspective: "1200px", transformStyle: "preserve-3d" }}
-          >
-            <button
-              ref={sockRef}
-              key={`sock-${current.num}`}
-              type="button"
-              onClick={() => {
-                setAutoplay(false);
-                onOpenDetail(currentProduct);
-              }}
-              aria-label={`Lihat detail ${currentProduct.nama}`}
-              className={`group relative h-[230px] w-[170px] cursor-pointer focus:outline-none md:h-[320px] md:w-[232px] ${
-                dir === 1 ? "agf-sock-enter-right" : "agf-sock-enter-left"
-              }`}
+          {/* 4 & 5. Big Floating 3D Cut-out AGF Sock + Centered Ground Shadow directly under sole */}
+          <div className="relative z-20 flex flex-col items-center">
+            <div
+              ref={floatRef}
+              className="relative z-20 will-change-transform"
+              style={{ perspective: "1200px", transformStyle: "preserve-3d" }}
             >
-              <HeroSockPhoto
-                product={currentProduct}
-                size="hero"
-                priority={index === DEFAULT_HERO_INDEX}
-              />
-            </button>
+              <button
+                ref={sockRef}
+                key={`sock-${current.num}`}
+                type="button"
+                onClick={() => {
+                  setAutoplay(false);
+                  onOpenDetail(currentProduct);
+                }}
+                aria-label={`Lihat detail ${currentProduct.nama}`}
+                className={`group relative h-[250px] w-[175px] cursor-pointer bg-transparent focus:outline-none md:h-[365px] md:w-[255px] ${
+                  dir === 1 ? "agf-sock-enter-right" : "agf-sock-enter-left"
+                }`}
+              >
+                <HeroSockPhoto
+                  product={currentProduct}
+                  size="hero"
+                  priority={index === DEFAULT_HERO_INDEX}
+                />
+              </button>
+            </div>
+
+            {/* Grounded Elliptical Shadow directly beneath the sock sole */}
+            <div
+              ref={shadowRef}
+              aria-hidden="true"
+              className="pointer-events-none relative left-1/2 -mt-2 h-5 w-[145px] -translate-x-1/2 rounded-full blur-[4px] md:-mt-3 md:h-6 md:w-[205px]"
+              style={{
+                background:
+                  "radial-gradient(closest-side, color-mix(in srgb, var(--sh) 38%, transparent) 0%, color-mix(in srgb, var(--sh) 14%, transparent) 58%, transparent 100%)",
+              }}
+            />
           </div>
         </div>
 
@@ -562,7 +546,7 @@ export function AgfHeroSelector({
 
           {/* Masked Rail */}
           <div
-            className="relative overflow-hidden px-3 pb-7 pt-8"
+            className="relative overflow-hidden px-3 py-5"
             style={{
               maxWidth: "min(76vw, 680px)",
               maskImage:
@@ -577,30 +561,6 @@ export function AgfHeroSelector({
                 transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
               }}
             >
-              {/* Sliding White Select Pill behind active thumbnail */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-[-28px] z-0 flex h-[112px] w-[76px] flex-col items-center justify-end rounded-[38px] bg-white pb-3 transition-transform duration-700"
-                style={{
-                  transform: `translateX(${index * thumbStep}px)`,
-                  transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-                  boxShadow: "0 8px 22px color-mix(in srgb, var(--sh) 18%, transparent)",
-                }}
-              >
-                <span
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "var(--esp)" }}
-                >
-                  <span
-                    className="h-3 w-3 rounded-full border-[3px]"
-                    style={{ borderColor: "var(--gold)" }}
-                  />
-                </span>
-                <span className="absolute -bottom-6 text-xs font-bold tracking-tight">
-                  Pilih
-                </span>
-              </div>
-
               {HERO_COLOURWAYS.map((cw, i) => {
                 const prod = STORE_PRODUCTS.find((p) => p.id === cw.productId) ?? STORE_PRODUCTS[0]!;
                 const active = i === index;
@@ -613,24 +573,25 @@ export function AgfHeroSelector({
                     aria-pressed={active}
                     className="relative z-10 flex h-[76px] w-[76px] shrink-0 items-center justify-center transition-transform duration-500"
                     style={{
-                      transform: active ? "translateY(-22px) scale(0.88)" : "translateY(0) scale(1)",
+                      transform: active ? "translateY(-10px) scale(1.12)" : "translateY(0) scale(1)",
                       transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
                     }}
                   >
                     {cw.isNew && !active && (
                       <span
-                        className="absolute -top-3.5 h-2.5 w-2.5 rounded-full ring-2 ring-white/80"
+                        className="absolute -top-3 h-2.5 w-2.5 rounded-full ring-2 ring-white/80"
                         style={{ backgroundColor: "var(--burnt)" }}
                         title="Warna baru"
                       />
                     )}
                     <span
-                      className="flex h-full w-full items-center justify-center rounded-full border-[4px] border-white p-0.5 transition-transform hover:scale-105"
+                      className="flex h-full w-full items-center justify-center rounded-full border-[4px] p-0.5 transition-all hover:scale-105"
                       style={{
                         backgroundColor: "var(--disc)",
+                        borderColor: active ? "var(--esp)" : "#ffffff",
                         boxShadow: active
-                          ? "none"
-                          : "0 6px 16px color-mix(in srgb, var(--sh) 16%, transparent)",
+                          ? "0 10px 22px color-mix(in srgb, var(--sh) 28%, transparent)"
+                          : "0 6px 16px color-mix(in srgb, var(--sh) 14%, transparent)",
                       }}
                     >
                       <HeroSockPhoto product={prod} size="thumb" />
@@ -656,9 +617,9 @@ export function AgfHeroSelector({
           </button>
         </div>
 
-        {/* BOTTOM BAR: Description + Free Shipping Bar + Console Key Actions (X / Y / B) */}
+        {/* BOTTOM BAR: Description + AGF Quality Highlights + Icon Actions */}
         <div className="relative z-20 mt-4 flex flex-wrap items-end justify-between gap-4">
-          {/* 7. Description + X Size Guide */}
+          {/* 7. Description + Fit & Look Guide (Icon) */}
           <div className="flex flex-col gap-3">
             <p className="hidden max-w-xs text-sm leading-snug opacity-90 lg:block">
               Rajutan katun lembut dengan tumit ergonomis.
@@ -671,67 +632,69 @@ export function AgfHeroSelector({
               className="group inline-flex items-center gap-2.5 text-sm font-semibold md:text-base"
             >
               <span
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-extrabold transition-transform group-hover:scale-110"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white transition-transform group-hover:scale-110"
                 style={{
                   color: "var(--keyInk)",
                   boxShadow: "0 3px 10px color-mix(in srgb, var(--sh) 14%, transparent)",
                 }}
               >
-                X
+                <Eye className="h-4 w-4" aria-hidden="true" />
               </span>
               <span>Fit &amp; Look Guide</span>
             </button>
           </div>
 
-          {/* 8. Shipping Progress Bar */}
-          <div className="hidden items-center gap-2.5 sm:flex">
-            <HexBadge sizeClass="h-11 w-10">
-              <IsometricCubeIcon />
-            </HexBadge>
-            <div
-              className="relative h-9 w-[224px] rounded-full border-[3px] border-white p-0"
-              style={{ backgroundColor: "color-mix(in srgb, var(--esp) 55%, #000000)" }}
+          {/* 8. AGF Spec & Quality Highlights (All Size + 3 detail fitur dipindah ke bawah) */}
+          <div className="hidden flex-wrap items-center justify-center gap-2 sm:flex">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold tracking-[0.02em]"
+              style={{
+                backgroundColor: "var(--esp)",
+                color: "var(--gold)",
+                boxShadow: "0 3px 12px color-mix(in srgb, var(--sh) 16%, transparent)",
+              }}
             >
-              <div
-                className="relative h-full rounded-full transition-all duration-700"
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>All Size Elastis</span>
+            </span>
+            {[
+              { label: "Rajutan empuk", icon: <Cloud className="h-3.5 w-3.5" aria-hidden="true" /> },
+              { label: "Katun breathable", icon: <KnitDotsIcon /> },
+              { label: "Produksi Aurora", icon: <Leaf className="h-3.5 w-3.5" aria-hidden="true" /> },
+            ].map((feat) => (
+              <span
+                key={feat.label}
+                className="hidden items-center gap-1.5 rounded-full bg-white/88 px-3 py-2 text-xs font-bold backdrop-blur-xs md:inline-flex"
                 style={{
-                  width: `${shippingPct}%`,
-                  backgroundColor: "var(--esp)",
+                  color: "var(--keyInk)",
+                  boxShadow: "0 3px 10px color-mix(in srgb, var(--sh) 12%, transparent)",
                 }}
               >
-                <span
-                  className="absolute right-0 top-0 h-full w-4 rounded-r-full"
-                  style={{ backgroundColor: "var(--tip)" }}
-                />
-              </div>
-              <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-extrabold text-white drop-shadow-xs">
-                {formatRp(shippingValue)} /{" "}
-                <span className="ml-1" style={{ color: "var(--tip)" }}>
-                  {formatRp(FREE_SHIPPING_TARGET)}
-                </span>
+                {feat.icon}
+                <span>{feat.label}</span>
               </span>
-            </div>
-            <div className="flex items-center gap-1.5 text-sm font-semibold">
-              <Truck className="h-4 w-4" aria-hidden="true" />
-              <span>{isFreeShipping ? "gratis ongkir aktif!" : "gratis ongkir"}</span>
-            </div>
+            ))}
           </div>
 
-          {/* 9. Y Wishlist + B Add to Bag */}
+          {/* 9. Wishlist (Icon) + Add to Bag (Icon) */}
           <div className="flex items-center gap-4 md:gap-6">
             <button
               type="button"
               onClick={handleToggleWishlist}
+              aria-label={isWishlisted ? "Hapus dari Wishlist" : "Simpan ke Wishlist"}
               className="group inline-flex items-center gap-2 text-sm font-semibold md:text-base"
             >
               <span
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-extrabold transition-transform group-hover:scale-110"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white transition-transform group-hover:scale-110"
                 style={{
                   color: isWishlisted ? "var(--burnt)" : "var(--keyInk)",
                   boxShadow: "0 3px 10px color-mix(in srgb, var(--sh) 14%, transparent)",
                 }}
               >
-                {isWishlisted ? <Heart className="h-4 w-4 fill-current" /> : "Y"}
+                <Heart
+                  className={isWishlisted ? "h-4 w-4 fill-current" : "h-4 w-4"}
+                  aria-hidden="true"
+                />
               </span>
               <span className="hidden sm:inline">Wishlist</span>
             </button>
@@ -739,18 +702,19 @@ export function AgfHeroSelector({
             <button
               type="button"
               onClick={handleAddToBag}
+              aria-label={`Tambah ${currentProduct.nama} ke keranjang`}
               className="group inline-flex items-center gap-2.5 text-sm font-semibold md:text-base"
             >
               <span
                 ref={bagKeyRef}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-extrabold transition-transform group-hover:scale-110"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-white transition-transform group-hover:scale-110"
                 style={{
                   color: "var(--keyInk)",
                   boxShadow: "0 3px 10px color-mix(in srgb, var(--sh) 14%, transparent)",
                   transform: bagSquish ? "scale(1.24, 0.82)" : undefined,
                 }}
               >
-                B
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                 {cartCount > 0 && (
                   <span
                     className="absolute -right-1.5 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold text-white"

@@ -51,31 +51,24 @@ export function SockVisual({
   );
 }
 
-/** Logo AGF wordmark dengan blok mosaik piksel seperti di Figma Make */
+/** Logo resmi A Good Foot (AGF) */
 export function AgfPixelLogo({ light = false }: { light?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2">
-      <span
-        className="grid grid-cols-3 gap-[2px] p-1"
-        style={{ backgroundColor: light ? "#ffffff" : "#111111" }}
-        aria-hidden="true"
-      >
-        <span className="h-2 w-2 bg-[#bd3628]" />
-        <span className="h-2 w-2 bg-[#f0b62b]" />
-        <span className="h-2 w-2 bg-[#1d9567]" />
-        <span className="h-2 w-2 bg-[#0ea5e9]" />
-        <span className="h-2 w-2 bg-[#bd3628]" />
-        <span className="h-2 w-2 bg-[#f0b62b]" />
-      </span>
-      <span
-        className="text-2xl font-bold leading-none tracking-[-0.04em]"
-        style={{
-          fontFamily: "var(--font-sf-display)",
-          color: light ? "#ffffff" : "#111111",
-        }}
-      >
-        AGF
-      </span>
+    <span
+      className={
+        light
+          ? "inline-flex items-center rounded-md bg-white px-2 py-1"
+          : "inline-flex items-center"
+      }
+    >
+      <Image
+        src="/images/brand/agf-logo.webp"
+        alt="A Good Foot (AGF)"
+        width={108}
+        height={56}
+        priority
+        className="h-9 w-auto object-contain md:h-11"
+      />
     </span>
   );
 }

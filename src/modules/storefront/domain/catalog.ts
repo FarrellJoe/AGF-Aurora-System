@@ -29,6 +29,8 @@ export interface StoreProduct {
   hasVisual: boolean;
   /** Foto studio lokal (utama di indeks 0, diikuti sudut detail berbeda) */
   images: readonly ProductPhoto[];
+  /** Foto cut-out transparan (tanpa background) khusus tampilan 3D di Hero Selector */
+  heroCutoutSrc?: string;
   /** Palet swatch visual cadangan */
   swatchPrimary: string;
   swatchSecondary: string;
@@ -74,6 +76,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 13477,
     deskripsi: "Rajutan rib vertikal yang rapi di mata kaki. Cocok untuk loafer, derby, maupun sneakers harian.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/prb-nvy.webp",
     images: [
       {
         src: "/images/products/prb-nvy/navy-samping.webp",
@@ -100,6 +103,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 19332,
     deskripsi: "Garis horizontal kontras navy dan cokelat tanah yang menyambungkan celana chino dengan sepatu cokelat.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/csl-nbs.webp",
     images: [
       {
         src: "/images/products/csl-nbs/utama-samping.webp",
@@ -126,6 +130,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 11777,
     deskripsi: "Bukaan khusus di bagian ujung jari yang rapat saat dipakai dan praktis ditarik ketika berwudhu.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/wdh-htm.webp",
     images: [
       {
         src: "/images/products/wdh-htm/hitam-samping.webp",
@@ -157,6 +162,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 19332,
     deskripsi: "Pola garis monokrom berirama dengan aksen tumit marun untuk gaya kasual tegas.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/csl-zbs.webp",
     images: [
       {
         src: "/images/products/csl-zbs/utama-samping.webp",
@@ -183,6 +189,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 11777,
     deskripsi: "Seri AGF True putih bersih dengan rajutan rapat, tulisan A GOOD FOOT di belakang, dan nyaman dipakai seharian.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/1159-agfwht.webp",
     images: [
       {
         src: "/images/products/1159-agfwht/putih-samping.webp",
@@ -209,6 +216,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 19332,
     deskripsi: "Motif grafis monokrom khas Monochrome Series AGF untuk acara kreatif dan pameran.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/mnc-pst.webp",
     images: [
       {
         src: "/images/products/mnc-pst/utama-samping.webp",
@@ -235,6 +243,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 19332,
     deskripsi: "Pola geometris berlian di atas dasar navy gelap, pas untuk denim dan sneakers kanvas.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/csl-jwn.webp",
     images: [
       {
         src: "/images/products/csl-jwn/utama-samping.webp",
@@ -261,6 +270,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 19332,
     deskripsi: "Artikel favorit AGF dengan titik warna merah dan kuning ceria di atas dasar navy.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/123-np.webp",
     images: [
       {
         src: "/images/products/123-np/utama-samping.webp",
@@ -292,6 +302,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 13477,
     deskripsi: "Nuansa putih susu hangat yang lebih lembut daripada putih terang untuk tampilan santai akhir pekan.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/cpl-mlk.webp",
     images: [
       {
         src: "/images/products/cpl-mlk/utama-samping.webp",
@@ -318,6 +329,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 13479,
     deskripsi: "Kaos kaki polos hitam pekat serbaguna untuk kantor maupun harian.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/cpl-blk.webp",
     images: [
       {
         src: "/images/products/cpl-blk/utama-samping.webp",
@@ -344,6 +356,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 18199,
     deskripsi: "Sentuhan garis merah ekspresif yang menjadi titik fokus outfit monokrom.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/csl-emr.webp",
     images: [
       {
         src: "/images/products/csl-emr/utama-samping.webp",
@@ -370,6 +383,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 18199,
     deskripsi: "Kombinasi garis hijau natural untuk gaya earth-tone dan cargo pants.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/csl-grn.webp",
     images: [
       {
         src: "/images/products/csl-grn/utama-samping.webp",
@@ -396,6 +410,7 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 18199,
     deskripsi: "Palet garis warna pastel ceria dari seri Casual Motif produksi Aurora.",
     hasVisual: true,
+    heroCutoutSrc: "/images/hero-cutouts/csl-ctc.webp",
     images: [
       {
         src: "/images/products/csl-ctc/utama-samping.webp",
@@ -469,6 +484,8 @@ export const OOTD_MOODS: readonly OotdMood[] = [
     subcopy: "Pilih titik warna yang tegas atau versi putih susu yang lebih lembut.",
     bgTone: "#3b2421",
     accentTone: "#bd3628",
+    lookbookSrc: "/images/editorial/ootd-akhir-pekan.webp",
+    lookbookAlt: "Referensi styling akhir pekan: kombinasi kaos kaki Navy Playground dan Plain Milk",
     rekomendasi: [
       { productId: "A08", alasan: "Untuk satu titik warna" },
       { productId: "A09", alasan: "Untuk tampilan lembut" },
