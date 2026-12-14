@@ -5,16 +5,15 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AgfHeroSelector } from "@/components/storefront/agf-hero-selector";
 import { SockVisual } from "@/components/storefront/sock-visual";
+import { WudhuUspSection } from "@/components/storefront/wudhu-usp-section";
 import {
-  BUNDLE_TIERS,
   OOTD_MOODS,
   STORE_PRODUCTS,
-  computeBundleComparison,
   filterProducts,
   type StoreCategory,
   type StoreProduct,
 } from "@/modules/storefront/domain/catalog";
-import { sfAddBundle, sfAddProduct } from "@/shared/demo/storefront-store";
+import { sfAddProduct, sfOpenFitGuide } from "@/shared/demo/storefront-store";
 
 function formatRp(n: number): string {
   return `Rp${new Intl.NumberFormat("id-ID").format(n)}`;
@@ -30,10 +29,6 @@ export default function StorefrontHomePage() {
   const [detailProduct, setDetailProduct] = useState<StoreProduct | null>(null);
   const [detailQty, setDetailQty] = useState(1);
 
-  // Bundle Builder
-  const [tierId, setTierId] = useState<"A14" | "A15">("A14");
-  const [bundleSlots, setBundleSlots] = useState<string[]>([]);
-
   const activeMood = useMemo(
     () => OOTD_MOODS.find((m) => m.id === activeMoodId) ?? OOTD_MOODS[0]!,
     [activeMoodId],
@@ -46,44 +41,16 @@ export default function StorefrontHomePage() {
 
   const visibleProducts = showAll ? filteredProducts : filteredProducts.slice(0, 12);
 
-  const activeTier = useMemo(
-    () => BUNDLE_TIERS.find((t) => t.id === tierId) ?? BUNDLE_TIERS[0]!,
-    [tierId],
-  );
-  const bundleCalc = useMemo(
-    () => computeBundleComparison(activeTier, bundleSlots),
-    [activeTier, bundleSlots],
-  );
-
-  const pickerProducts = useMemo(
-    () => STORE_PRODUCTS.filter((p) => p.hasVisual),
-    [],
-  );
-
   function openDetail(product: StoreProduct) {
     setDetailProduct(product);
     setDetailQty(1);
   }
 
-  function handleTierChange(nextTier: "A14" | "A15") {
-    setTierId(nextTier);
-    const max = nextTier === "A14" ? 3 : 5;
-    setBundleSlots((prev) => prev.slice(0, max));
-  }
-
-  function addSlot(productId: string) {
-    if (bundleSlots.length >= activeTier.jumlahPasang) return;
-    setBundleSlots((prev) => [...prev, productId]);
-  }
-
-  function removeSlot(index: number) {
-    setBundleSlots((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  function handleAddBundle() {
-    if (!bundleCalc.lengkap) return;
-    sfAddBundle(activeTier.id, bundleSlots);
-    setBundleSlots([]);
+  function handleSelectWudhuCatalog() {
+    setKategori("wudhu");
+    setQuery("");
+    const el = document.getElementById("koleksi");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   }
 
   return (
@@ -314,175 +281,29 @@ export default function StorefrontHomePage() {
         </div>
       </section>
 
-      {/* 4. BUNDLE BUILDER ("MAU TIGA ATAU SEKALIAN LIMA?") */}
-      <section id="bundle" className="border-b border-[#e4e4e4] py-16 md:py-24">
-        <div className="mx-auto max-w-[1440px] px-4 md:px-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#66635d]">
-            PAKET CASUAL / MODE DEMO
-          </p>
-          <h2 className="mt-2 text-[48px] font-bold uppercase leading-[0.88] tracking-[-0.03em] sm:text-[64px] md:text-[84px]">
-            MAU TIGA ATAU <em className="sf-serif-italic">sekalian lima?</em>
-          </h2>
-          <p className="mt-2 text-sm text-[#66635d]">
-            Contoh konfigurasi. Pilih komposisi favoritmu — otomatis terhubung dengan SKU paket
-            AGF (<code className="font-mono">BNDL3-Casual</code> /{" "}
-            <code className="font-mono">BNDL5-Casual</code>).
-          </p>
+      {/* 4. KEUNGGULAN & CARA KERJA KAOS KAKI WUDHU (PENGGANTI BUNDLE) */}
+      <WudhuUspSection onSelectWudhuCatalog={handleSelectWudhuCatalog} />
 
-          <div className="mt-8 grid gap-8 lg:grid-cols-12">
-            {/* Left Tier Selector */}
-            <div className="flex flex-col gap-3 lg:col-span-4">
-              {BUNDLE_TIERS.map((tier) => {
-                const active = tier.id === activeTier.id;
-                return (
-                  <button
-                    key={tier.id}
-                    type="button"
-                    onClick={() => handleTierChange(tier.id)}
-                    className="flex items-center justify-between border-2 p-5 text-left transition-colors"
-                    style={{
-                      borderColor: active ? "#111111" : "#e4e4e4",
-                      backgroundColor: active ? "#111111" : "#ffffff",
-                      color: active ? "#ffffff" : "#111111",
-                    }}
-                  >
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-[0.17em] opacity-70">
-                        {tier.id} · {tier.sku}
-                      </span>
-                      <p className="mt-1 text-3xl font-bold uppercase leading-none">
-                        {tier.jumlahPasang} PASANG
-                      </p>
-                    </div>
-                    <span className="text-lg font-bold">{formatRp(tier.hargaPaket)}</span>
-                  </button>
-                );
-              })}
-
-              <div className="mt-2 border border-[#e4e4e4] bg-[#f6f3ed] p-5 text-sm">
-                <div className="flex justify-between text-[#66635d]">
-                  <span>Jumlah harga satuan</span>
-                  <span className="font-bold text-[#111111]">
-                    {formatRp(bundleCalc.jumlahSatuan)}
-                  </span>
-                </div>
-                <div className="mt-2 flex justify-between text-[#66635d]">
-                  <span>Harga paket referensi</span>
-                  <span className="font-bold text-[#bd3628]">
-                    {formatRp(bundleCalc.hargaPaket)}
-                  </span>
-                </div>
-                {bundleCalc.hemat > 0 && (
-                  <p className="mt-2 text-xs font-bold text-[#1d9567]">
-                    Hemat {formatRp(bundleCalc.hemat)} dibanding beli satuan!
-                  </p>
-                )}
-                <button
-                  type="button"
-                  disabled={!bundleCalc.lengkap}
-                  onClick={handleAddBundle}
-                  className="mt-4 inline-flex h-[50px] w-full items-center justify-center bg-[#bd3628] px-5 text-sm font-bold uppercase tracking-[0.04em] text-white disabled:cursor-not-allowed disabled:bg-[#c9c3b7] disabled:text-[#66635d]"
-                >
-                  {bundleCalc.lengkap
-                    ? `Tambah paket · ${formatRp(activeTier.hargaPaket)}`
-                    : `Pilih ${bundleCalc.sisaSlot} pasang lagi`}
-                </button>
-              </div>
-            </div>
-
-            {/* Right Slot Builder + Picker Strip */}
-            <div className="flex flex-col gap-6 lg:col-span-8">
-              <div className="flex items-center justify-between border-b border-[#e4e4e4] pb-3">
-                <span className="text-sm font-bold text-[#111111]">
-                  {bundleSlots.length} dari {activeTier.jumlahPasang} pasang dipilih
-                </span>
-                <span className="text-xs font-bold uppercase tracking-[0.15em] text-[#66635d]">
-                  {activeTier.nama}
-                </span>
-              </div>
-
-              {/* Dashed Slot Boxes */}
-              <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-                {Array.from({ length: activeTier.jumlahPasang }).map((_, idx) => {
-                  const pid = bundleSlots[idx];
-                  const prod = pid ? STORE_PRODUCTS.find((p) => p.id === pid) : null;
-                  return (
-                    <div
-                      key={idx}
-                      className="relative flex aspect-[4/5] flex-col items-center justify-center border border-dashed border-[#c9c3b7] bg-white p-2 text-center"
-                    >
-                      {prod ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => removeSlot(idx)}
-                            aria-label={`Hapus slot ${idx + 1}`}
-                            className="absolute right-1 top-1 z-10 inline-flex h-6 w-6 items-center justify-center bg-[#111111] text-white"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                          <div className="h-24 w-full">
-                            <SockVisual product={prod} compact />
-                          </div>
-                          <span className="mt-1 line-clamp-1 text-[11px] font-bold text-[#111111]">
-                            {prod.nama}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-2xl font-bold text-[#c9c3b7]">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Horizontal Picker Strip */}
-              <div>
-                <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.17em] text-[#66635d]">
-                  Ketuk untuk mengisi slot paket
-                </p>
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-9">
-                  {pickerProducts.map((prod) => (
-                    <button
-                      key={prod.id}
-                      type="button"
-                      disabled={bundleCalc.lengkap}
-                      onClick={() => addSlot(prod.id)}
-                      className="flex flex-col border border-[#e4e4e4] bg-white p-1.5 text-left hover:border-[#111111] disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <div className="aspect-square w-full">
-                        <SockVisual product={prod} compact />
-                      </div>
-                      <span className="mt-1 line-clamp-1 text-[11px] font-bold text-[#111111]">
-                        {prod.nama}
-                      </span>
-                      <span className="text-[11px] font-bold text-[#bd3628]">+ Tambah</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. PANDUAN FIT CALLOUT */}
+      {/* 5. FIT & LOOK GUIDE CALLOUT (ALL SIZE — TANPA TABEL UKURAN) */}
       <section className="border-b border-[#e4e4e4] py-16 md:py-20">
         <div className="mx-auto max-w-[1440px] px-4 md:px-8">
           <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#66635d]">
-            PANDUAN FIT
+            FIT &amp; LOOK GUIDE · ALL SIZE
           </p>
           <h2 className="mt-2 max-w-4xl text-[42px] font-bold uppercase leading-[0.9] tracking-[-0.03em] sm:text-[56px] md:text-[72px]">
-            SATU UKURAN BELANJA. PILIH UKURAN KAKIMU UNTUK MEMBACA FIT.
+            SATU UKURAN UNTUK SEMUA. LIHAT TAMPILANNYA DI MODEL.
           </h2>
-          <Link
-            href="/panduan"
-            className="mt-8 inline-flex h-[54px] w-full items-center justify-center bg-[#111111] px-6 text-sm font-bold uppercase tracking-[0.06em] text-white hover:opacity-90 sm:w-auto sm:min-w-[260px]"
+          <p className="mt-3 max-w-2xl text-base text-[#66635d]">
+            Rajutan elastis yang menyesuaikan bentuk kaki wanita maupun pria dengan nyaman,
+            dilengkapi mode wudhu praktis.
+          </p>
+          <button
+            type="button"
+            onClick={() => sfOpenFitGuide()}
+            className="mt-8 inline-flex h-[54px] w-full items-center justify-center bg-[#111111] px-6 text-sm font-bold uppercase tracking-[0.06em] text-white hover:bg-[#bd3628] sm:w-auto sm:min-w-[260px]"
           >
-            Buka panduan
-          </Link>
+            Buka Fit &amp; Look Guide
+          </button>
         </div>
       </section>
 
@@ -569,14 +390,17 @@ export default function StorefrontHomePage() {
                   </div>
                 </dl>
 
-                <Link
-                  href="/panduan"
-                  onClick={() => setDetailProduct(null)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDetailProduct(null);
+                    sfOpenFitGuide();
+                  }}
                   className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#bd3628] hover:underline"
                 >
-                  <span>Panduan ukuran &amp; model</span>
+                  <span>Lihat Fit &amp; Look Guide (All Size)</span>
                   <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                </button>
               </div>
 
               <div className="mt-6 flex items-center gap-3">

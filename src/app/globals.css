@@ -147,10 +147,12 @@
   font-family: "Schibsted Grotesk", "DM Sans", system-ui, sans-serif;
   color: var(--ink);
   position: relative;
+  z-index: 10;
   width: 100%;
-  height: calc(100svh - 76px);
-  min-height: 620px;
-  overflow: hidden;
+  min-height: calc(100svh - 76px);
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: visible;
   transition:
     --bgA 1.1s cubic-bezier(0.45, 0, 0.25, 1),
     --bgB 1.1s cubic-bezier(0.45, 0, 0.25, 1),

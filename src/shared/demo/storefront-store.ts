@@ -103,6 +103,11 @@ export function sfOpenCart(): void {
   window.dispatchEvent(new Event("agf-sf-open-cart"));
 }
 
+export function sfOpenFitGuide(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event("agf-sf-open-fit-guide"));
+}
+
 export function sfAddProduct(product: StoreProduct, qty = 1): StorefrontState {
   const state = read();
   const key = `prod:${product.id}`;

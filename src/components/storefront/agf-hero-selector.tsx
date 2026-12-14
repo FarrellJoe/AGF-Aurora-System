@@ -1,8 +1,6 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Cloud, Heart, Leaf, Truck } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -23,6 +21,7 @@ import {
 import {
   sfAddProduct,
   sfGetState,
+  sfOpenFitGuide,
   sfSubscribe,
   sfToast,
 } from "@/shared/demo/storefront-store";
@@ -237,7 +236,6 @@ export function AgfHeroSelector({
 }: {
   onOpenDetail: (product: StoreProduct) => void;
 }) {
-  const router = useRouter();
   const [index, setIndex] = useState<number>(DEFAULT_HERO_INDEX);
   const [dir, setDir] = useState<1 | -1>(1);
   const [autoplay, setAutoplay] = useState<boolean>(true);
@@ -426,11 +424,11 @@ export function AgfHeroSelector({
       else if (e.key === "ArrowLeft") step(-1);
       else if (e.key.toLowerCase() === "b") handleAddToBag();
       else if (e.key.toLowerCase() === "y") handleToggleWishlist();
-      else if (e.key.toLowerCase() === "x") router.push("/panduan");
+      else if (e.key.toLowerCase() === "x") sfOpenFitGuide();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [step, handleAddToBag, handleToggleWishlist, router]);
+  }, [step, handleAddToBag, handleToggleWishlist]);
 
   function handleTouchStart(e: TouchEvent) {
     const t = e.touches[0];
@@ -749,8 +747,9 @@ export function AgfHeroSelector({
               <br />
               Nyaman untuk kerja, kuliah, dan langkah harian.
             </p>
-            <Link
-              href="/panduan"
+            <button
+              type="button"
+              onClick={() => sfOpenFitGuide()}
               className="group inline-flex items-center gap-2.5 text-sm font-semibold md:text-base"
             >
               <span
@@ -762,8 +761,8 @@ export function AgfHeroSelector({
               >
                 X
               </span>
-              <span>Panduan ukuran</span>
-            </Link>
+              <span>Fit &amp; Look Guide</span>
+            </button>
           </div>
 
           {/* 8. Shipping Progress Bar */}

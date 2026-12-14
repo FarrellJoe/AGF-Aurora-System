@@ -4,9 +4,11 @@ import { ArrowRight, Menu, Minus, Plus, Search, ShoppingBag, X } from "lucide-re
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { FitLookGuideModal } from "@/components/storefront/fit-look-guide-modal";
 import { AgfPixelLogo } from "@/components/storefront/sock-visual";
 import {
   sfGetState,
+  sfOpenFitGuide,
   sfRemoveCartItem,
   sfSubscribe,
   sfUpdateCartQty,
@@ -20,8 +22,8 @@ function formatRp(n: number): string {
 const NAV_LINKS = [
   { href: "/#koleksi", label: "Koleksi" },
   { href: "/#inspirasi-ootd", label: "Inspirasi OOTD" },
-  { href: "/#bundle", label: "Bundle" },
-  { href: "/panduan", label: "Panduan Ukuran & Model" },
+  { href: "/#keunggulan-wudhu", label: "Keunggulan Wudhu" },
+  { href: "/panduan", label: "Fit & Look Guide" },
   { href: "/grosir", label: "Grosir & Perusahaan" },
 ] as const;
 
@@ -77,12 +79,19 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
           {/* Desktop Nav (5 items) */}
           <nav aria-label="Navigasi utama" className="hidden items-center gap-6 lg:flex">
             {NAV_LINKS.map((item) => {
-              const active =
-                item.href === "/panduan"
-                  ? pathname === "/panduan"
-                  : item.href === "/grosir"
-                    ? pathname === "/grosir"
-                    : false;
+              if (item.href === "/panduan") {
+                return (
+                  <button
+                    key={item.href}
+                    type="button"
+                    onClick={() => sfOpenFitGuide()}
+                    className="border-b-2 border-transparent py-1 text-[13px] font-bold tracking-[0.01em] text-[#111111] transition-colors hover:text-[#bd3628]"
+                  >
+                    {item.label}
+                  </button>
+                );
+              }
+              const active = item.href === "/grosir" ? pathname === "/grosir" : false;
               return (
                 <Link
                   key={item.href}
@@ -90,7 +99,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
                   className="border-b-2 py-1 text-[13px] font-bold tracking-[0.01em] transition-colors hover:text-[#bd3628]"
                   style={{
                     borderColor: active ? "#bd3628" : "transparent",
-                    color: active ? "#111111" : "#111111",
+                    color: "#111111",
                   }}
                 >
                   {item.label}
@@ -237,8 +246,8 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
               Layanan Pelanggan
             </p>
             <p className="text-sm text-white/80">
-              Satu ukuran belanja dengan panduan fit EU 36–44, pembayaran QRIS / Virtual Account
-              (simulasi), dan retur mandiri transparan.
+              Satu ukuran All Size elastis untuk pria &amp; wanita, pembayaran QRIS / Virtual
+              Account (simulasi), dan retur mandiri transparan.
             </p>
           </div>
         </div>
@@ -283,7 +292,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
                 <div className="py-16 text-center">
                   <p className="text-base font-bold">Keranjang masih kosong.</p>
                   <p className="mt-1 text-sm text-[#66635d]">
-                    Pilih kaos kaki dari Koleksi AGF atau rakit Paket 3/5 Casual.
+                    Pilih kaos kaki favoritmu dari Koleksi AGF atau seri Kaos Kaki Wudhu.
                   </p>
                 </div>
               ) : (
@@ -359,6 +368,9 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
+
+      {/* Fit & Look Guide Modal / Bottom Sheet */}
+      <FitLookGuideModal />
 
       {/* Bottom Centered Black Toast */}
       {toast && (
