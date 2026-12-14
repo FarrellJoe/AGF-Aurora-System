@@ -4,11 +4,18 @@
  * Acuan:
  * - Desain Figma Make: https://path-waffle-95357942.figma.site
  * - Laporan Analisis AGF Bab 10 (Website B2C: katalog bebas lihat, checkout QRIS/VA simulasi, retur mandiri).
+ * - Foto fisik produk: turunan WebP teroptimasi dari master studio Foto 2026 (lihat docs/product-photo-manifest.md).
  *
  * File ini 100% murni: tanpa ORM, Next.js, React, atau SDK eksternal.
  */
 
 export type StoreCategory = "polos" | "bermotif" | "wudhu";
+
+export interface ProductPhoto {
+  src: string;
+  alt: string;
+  sudut: string;
+}
 
 export interface StoreProduct {
   id: string; // A01..A13
@@ -20,7 +27,9 @@ export interface StoreProduct {
   harga: number;
   deskripsi: string;
   hasVisual: boolean;
-  /** Palet swatch visual untuk ilustrasi kaos kaki editorial */
+  /** Foto studio lokal (utama di indeks 0, diikuti sudut detail berbeda) */
+  images: readonly ProductPhoto[];
+  /** Palet swatch visual cadangan */
   swatchPrimary: string;
   swatchSecondary: string;
   pattern: "rib" | "stripe" | "solid" | "geo" | "dots" | "wudhu";
@@ -58,10 +67,22 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     nama: "Plain Rib",
     subjudul: "Polos bertekstur rib",
     kategori: "polos",
-    warna: "Navy & krem netral",
+    warna: "Navy",
     harga: 13477,
     deskripsi: "Rajutan rib vertikal yang rapi di mata kaki. Cocok untuk loafer, derby, maupun sneakers harian.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/prb-nvy/navy-samping.webp",
+        alt: "Kaos kaki Plain Rib Navy, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/prb-nvy/navy-belakang.webp",
+        alt: "Kaos kaki Plain Rib Navy, tampak belakang dengan logo AGF",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#233044",
     swatchSecondary: "#e6dfd3",
     pattern: "rib",
@@ -76,6 +97,18 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 19332,
     deskripsi: "Garis horizontal kontras navy dan cokelat tanah yang menyambungkan celana chino dengan sepatu cokelat.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/csl-nbs/utama-samping.webp",
+        alt: "Kaos kaki Navy Brown Stripes, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/csl-nbs/utama-belakang.webp",
+        alt: "Kaos kaki Navy Brown Stripes, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#1d2b44",
     swatchSecondary: "#8a5a3b",
     pattern: "stripe",
@@ -86,10 +119,27 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     nama: "Wudhu Polos Bukaan Jari",
     subjudul: "Polos, model wudhu",
     kategori: "wudhu",
-    warna: "Hitam / krem lembut",
+    warna: "Hitam",
     harga: 11777,
     deskripsi: "Bukaan khusus di bagian ujung jari yang rapat saat dipakai dan praktis ditarik ketika berwudhu.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/wdh-htm/hitam-samping.webp",
+        alt: "Kaos kaki Wudhu Polos Bukaan Jari hitam, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/wdh-htm/hitam-bukaan-jari.webp",
+        alt: "Kaos kaki Wudhu Polos Bukaan Jari hitam, detail bukaan ujung jari untuk wudhu",
+        sudut: "Bukaan jari",
+      },
+      {
+        src: "/images/products/wdh-htm/hitam-belakang.webp",
+        alt: "Kaos kaki Wudhu Polos Bukaan Jari hitam, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#262626",
     swatchSecondary: "#d8cfc2",
     pattern: "wudhu",
@@ -100,10 +150,22 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     nama: "Zebra Stripes",
     subjudul: "Bermotif garis",
     kategori: "bermotif",
-    warna: "Hitam & putih gading",
+    warna: "Hitam, putih, aksen marun",
     harga: 19332,
-    deskripsi: "Pola garis monokrom berirama untuk gaya kasual tegas tanpa terlalu ramai.",
+    deskripsi: "Pola garis monokrom berirama dengan aksen tumit marun untuk gaya kasual tegas.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/csl-zbs/utama-samping.webp",
+        alt: "Kaos kaki Zebra Stripes, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/csl-zbs/utama-belakang.webp",
+        alt: "Kaos kaki Zebra Stripes, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#161616",
     swatchSecondary: "#f4f1ea",
     pattern: "stripe",
@@ -116,8 +178,20 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     kategori: "polos",
     warna: "Putih bersih",
     harga: 11777,
-    deskripsi: "Seri AGF True putih bersih dengan rajutan rapat dan nyaman dipakai seharian.",
+    deskripsi: "Seri AGF True putih bersih dengan rajutan rapat, tulisan A GOOD FOOT di belakang, dan nyaman dipakai seharian.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/1159-agfwht/putih-samping.webp",
+        alt: "Kaos kaki AGF True White, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/1159-agfwht/putih-belakang.webp",
+        alt: "Kaos kaki AGF True White, tampak belakang dengan tulisan A GOOD FOOT",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#f7f6f2",
     swatchSecondary: "#d6d3cb",
     pattern: "solid",
@@ -128,10 +202,22 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     nama: "Positiv",
     subjudul: "Bermotif",
     kategori: "bermotif",
-    warna: "Hitam, putih, aksen merah",
+    warna: "Hitam & putih",
     harga: 19332,
     deskripsi: "Motif grafis monokrom khas Monochrome Series AGF untuk acara kreatif dan pameran.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/mnc-pst/utama-samping.webp",
+        alt: "Kaos kaki Positiv Monochrome, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/mnc-pst/utama-belakang.webp",
+        alt: "Kaos kaki Positiv Monochrome, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#1a1a1a",
     swatchSecondary: "#bd3628",
     pattern: "dots",
@@ -142,10 +228,22 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     nama: "Jewel Navy",
     subjudul: "Bermotif geometris",
     kategori: "bermotif",
-    warna: "Navy & biru muda",
+    warna: "Navy & aksen geometris",
     harga: 19332,
     deskripsi: "Pola geometris berlian di atas dasar navy gelap, pas untuk denim dan sneakers kanvas.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/csl-jwn/utama-samping.webp",
+        alt: "Kaos kaki Jewel Navy, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/csl-jwn/utama-belakang.webp",
+        alt: "Kaos kaki Jewel Navy, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#1c2d4a",
     swatchSecondary: "#6aa2c8",
     pattern: "geo",
@@ -160,6 +258,23 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 19332,
     deskripsi: "Artikel favorit AGF dengan titik warna merah dan kuning ceria di atas dasar navy.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/123-np/utama-samping.webp",
+        alt: "Kaos kaki Navy Playground, tampak samping kanan",
+        sudut: "Samping kanan",
+      },
+      {
+        src: "/images/products/123-np/utama-samping-kiri.webp",
+        alt: "Kaos kaki Navy Playground, tampak samping kiri",
+        sudut: "Samping kiri",
+      },
+      {
+        src: "/images/products/123-np/utama-belakang.webp",
+        alt: "Kaos kaki Navy Playground, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#1b2842",
     swatchSecondary: "#bd3628",
     pattern: "dots",
@@ -174,6 +289,18 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     harga: 13477,
     deskripsi: "Nuansa putih susu hangat yang lebih lembut daripada putih terang untuk tampilan santai akhir pekan.",
     hasVisual: true,
+    images: [
+      {
+        src: "/images/products/cpl-mlk/utama-samping.webp",
+        alt: "Kaos kaki Plain Milk putih susu, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/cpl-mlk/utama-belakang.webp",
+        alt: "Kaos kaki Plain Milk putih susu, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#ede7db",
     swatchSecondary: "#cfc5b4",
     pattern: "solid",
@@ -187,7 +314,19 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     warna: "Hitam pekat",
     harga: 13479,
     deskripsi: "Kaos kaki polos hitam pekat serbaguna untuk kantor maupun harian.",
-    hasVisual: false,
+    hasVisual: true,
+    images: [
+      {
+        src: "/images/products/cpl-blk/utama-samping.webp",
+        alt: "Kaos kaki Plain Black hitam polos, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/cpl-blk/utama-belakang.webp",
+        alt: "Kaos kaki Plain Black hitam polos, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#141414",
     swatchSecondary: "#333333",
     pattern: "solid",
@@ -198,10 +337,22 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     nama: "Emored",
     subjudul: "Bermotif",
     kategori: "bermotif",
-    warna: "Merah bata & hitam",
+    warna: "Merah & hitam bergaris",
     harga: 18199,
-    deskripsi: "Sentuhan merah ekspresif yang menjadi titik fokus outfit monokrom.",
-    hasVisual: false,
+    deskripsi: "Sentuhan garis merah ekspresif yang menjadi titik fokus outfit monokrom.",
+    hasVisual: true,
+    images: [
+      {
+        src: "/images/products/csl-emr/utama-samping.webp",
+        alt: "Kaos kaki Emored garis merah hitam, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/csl-emr/utama-belakang.webp",
+        alt: "Kaos kaki Emored garis merah hitam, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#9f2b22",
     swatchSecondary: "#1c1c1c",
     pattern: "geo",
@@ -212,10 +363,22 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     nama: "Green Nuances",
     subjudul: "Bermotif",
     kategori: "bermotif",
-    warna: "Hijau zaitun & krem",
+    warna: "Hijau gradasi & navy",
     harga: 18199,
-    deskripsi: "Kombinasi hijau natural untuk gaya earth-tone dan cargo pants.",
-    hasVisual: false,
+    deskripsi: "Kombinasi garis hijau natural untuk gaya earth-tone dan cargo pants.",
+    hasVisual: true,
+    images: [
+      {
+        src: "/images/products/csl-grn/utama-samping.webp",
+        alt: "Kaos kaki Green Nuances garis hijau, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/csl-grn/utama-belakang.webp",
+        alt: "Kaos kaki Green Nuances garis hijau, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#355342",
     swatchSecondary: "#dcd4c3",
     pattern: "stripe",
@@ -226,10 +389,22 @@ export const STORE_PRODUCTS: readonly StoreProduct[] = [
     nama: "Cotton Candy",
     subjudul: "Bermotif",
     kategori: "bermotif",
-    warna: "Pastel biru & merah muda",
+    warna: "Pastel kuning, pink, biru & navy",
     harga: 18199,
-    deskripsi: "Palet pastel ceria dari seri Casual Motif produksi Aurora.",
-    hasVisual: false,
+    deskripsi: "Palet garis warna pastel ceria dari seri Casual Motif produksi Aurora.",
+    hasVisual: true,
+    images: [
+      {
+        src: "/images/products/csl-ctc/utama-samping.webp",
+        alt: "Kaos kaki Cotton Candy garis warna pastel, tampak samping",
+        sudut: "Tampak samping",
+      },
+      {
+        src: "/images/products/csl-ctc/utama-belakang.webp",
+        alt: "Kaos kaki Cotton Candy garis warna pastel, tampak belakang",
+        sudut: "Tampak belakang",
+      },
+    ],
     swatchPrimary: "#d89aa8",
     swatchSecondary: "#8eb8d9",
     pattern: "dots",

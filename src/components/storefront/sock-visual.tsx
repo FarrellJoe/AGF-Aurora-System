@@ -1,18 +1,26 @@
+import Image from "next/image";
 import type { StoreProduct } from "@/modules/storefront/domain/catalog";
 
 /**
- * Ilustrasi vektor kaos kaki editorial bergaya AGF Studio Collection
- * (sebagai visual bersih untuk setiap artikel A01–A13, lengkap dengan fallback bergaris
- * untuk artikel yang fotonya belum tersedia seperti di Figma Make).
+ * Komponen gambar produk bersama untuk kartu Koleksi, Inspirasi OOTD, dan Detail/Modal produk.
+ * Menggunakan foto studio fisik teroptimasi (.webp lokal bebas EXIF) melalui `next/image`
+ * dengan `object-contain` agar motif, bagian atas manset, dan bukaan jari wudhu tidak terpotong.
  */
 export function SockVisual({
   product,
-  compact = false,
+  imageIndex = 0,
+  priority = false,
+  sizes = "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw",
 }: {
   product: StoreProduct;
   compact?: boolean;
+  imageIndex?: number;
+  priority?: boolean;
+  sizes?: string;
 }) {
-  if (!product.hasVisual) {
+  const photo = product.images[imageIndex] ?? product.images[0];
+
+  if (!photo || !product.hasVisual) {
     return (
       <div
         className="flex h-full w-full flex-col items-center justify-center p-4 text-center"
@@ -30,84 +38,15 @@ export function SockVisual({
   }
 
   return (
-    <div className="flex h-full w-full items-center justify-center bg-[#f6f3ed] p-4">
-      <svg
-        viewBox="0 0 180 220"
-        className={compact ? "h-full max-h-[86%] w-auto" : "h-[78%] w-auto drop-shadow-sm"}
-        role="img"
-        aria-label={`Ilustrasi kaos kaki ${product.nama}`}
-      >
-        {/* Cuff / Rib atas */}
-        <path
-          d="M66 18 H122 V48 H66 Z"
-          fill={product.swatchPrimary}
-          stroke="#111111"
-          strokeWidth="2"
-        />
-        {/* Badan kaos kaki */}
-        <path
-          d="M66 48 H122 V132 C122 156 106 172 82 184 L52 198 C34 206 18 194 24 176 C28 164 42 154 58 144 L66 136 Z"
-          fill={product.swatchPrimary}
-          stroke="#111111"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        {/* Pola sesuai artikel */}
-        {product.pattern === "rib" && (
-          <g stroke={product.swatchSecondary} strokeWidth="2" opacity="0.65">
-            <line x1="76" y1="22" x2="76" y2="132" />
-            <line x1="88" y1="22" x2="88" y2="138" />
-            <line x1="100" y1="22" x2="100" y2="144" />
-            <line x1="112" y1="22" x2="112" y2="136" />
-          </g>
-        )}
-        {product.pattern === "stripe" && (
-          <g fill={product.swatchSecondary}>
-            <rect x="67" y="60" width="54" height="10" />
-            <rect x="67" y="84" width="54" height="10" />
-            <rect x="67" y="108" width="54" height="10" />
-            <rect x="67" y="130" width="52" height="10" />
-          </g>
-        )}
-        {product.pattern === "dots" && (
-          <g fill={product.swatchSecondary}>
-            <circle cx="80" cy="70" r="6" />
-            <circle cx="106" cy="78" r="5" />
-            <circle cx="88" cy="100" r="7" />
-            <circle cx="110" cy="114" r="5" />
-            <circle cx="78" cy="128" r="6" />
-            <circle cx="96" cy="148" r="6" />
-            <circle cx="56" cy="172" r="6" />
-          </g>
-        )}
-        {product.pattern === "geo" && (
-          <g fill={product.swatchSecondary}>
-            <polygon points="94,58 110,74 94,90 78,74" />
-            <polygon points="94,96 110,112 94,128 78,112" />
-            <polygon points="82,138 96,152 82,166 68,152" />
-          </g>
-        )}
-        {product.pattern === "wudhu" && (
-          <path
-            d="M34 168 Q52 178 44 196"
-            fill="none"
-            stroke={product.swatchSecondary}
-            strokeWidth="4"
-            strokeDasharray="5 3"
-          />
-        )}
-        {/* Tumit & ujung jari kontras */}
-        <path
-          d="M122 122 C108 124 102 138 112 152 C119 144 122 134 122 122 Z"
-          fill={product.swatchSecondary}
-          opacity="0.9"
-        />
-        <path
-          d="M38 160 C26 168 20 182 28 194 C36 202 48 200 56 196 L44 156 Z"
-          fill={product.swatchSecondary}
-          opacity="0.85"
-        />
-      </svg>
+    <div className="relative h-full w-full overflow-hidden bg-[#eef0ec]">
+      <Image
+        src={photo.src}
+        alt={photo.alt}
+        fill
+        priority={priority}
+        sizes={sizes}
+        className="object-contain object-center"
+      />
     </div>
   );
 }

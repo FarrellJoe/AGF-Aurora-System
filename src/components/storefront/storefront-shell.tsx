@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Menu, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -299,13 +300,23 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
                 cart.map((item) => (
                   <div key={item.key} className="flex gap-4 py-5">
                     <div
-                      className="flex h-20 w-16 shrink-0 items-center justify-center border border-[#e4e4e4]"
-                      style={{ backgroundColor: item.swatchPrimary }}
+                      className="relative flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden border border-[#e4e4e4] bg-[#eef0ec]"
+                      style={!item.imageSrc ? { backgroundColor: item.swatchPrimary } : undefined}
                     >
-                      <span
-                        className="h-5 w-5"
-                        style={{ backgroundColor: item.swatchSecondary }}
-                      />
+                      {item.imageSrc ? (
+                        <Image
+                          src={item.imageSrc}
+                          alt={item.nama}
+                          fill
+                          sizes="64px"
+                          className="object-contain p-0.5"
+                        />
+                      ) : (
+                        <span
+                          className="h-5 w-5"
+                          style={{ backgroundColor: item.swatchSecondary }}
+                        />
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#66635d]">

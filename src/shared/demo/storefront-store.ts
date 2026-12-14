@@ -16,6 +16,7 @@ export interface CartItem {
   hargaSatuan: number;
   qty: number;
   bundleItems?: string[];
+  imageSrc?: string;
   swatchPrimary: string;
   swatchSecondary: string;
 }
@@ -125,6 +126,7 @@ export function sfAddProduct(product: StoreProduct, qty = 1): StorefrontState {
           subjudul: product.subjudul,
           hargaSatuan: product.harga,
           qty,
+          imageSrc: product.images[0]?.src,
           swatchPrimary: product.swatchPrimary,
           swatchSecondary: product.swatchSecondary,
         },

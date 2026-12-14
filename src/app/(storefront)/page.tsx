@@ -27,6 +27,7 @@ export default function StorefrontHomePage() {
 
   // Product Detail Modal
   const [detailProduct, setDetailProduct] = useState<StoreProduct | null>(null);
+  const [detailImageIdx, setDetailImageIdx] = useState(0);
   const [detailQty, setDetailQty] = useState(1);
 
   const activeMood = useMemo(
@@ -43,6 +44,7 @@ export default function StorefrontHomePage() {
 
   function openDetail(product: StoreProduct) {
     setDetailProduct(product);
+    setDetailImageIdx(0);
     setDetailQty(1);
   }
 
@@ -340,10 +342,39 @@ export default function StorefrontHomePage() {
           >
             <div className="flex flex-col justify-between bg-[#e9e4da] p-6">
               <div className="aspect-[4/5] w-full bg-white">
-                <SockVisual product={detailProduct} />
+                <SockVisual
+                  product={detailProduct}
+                  imageIndex={detailImageIdx}
+                  sizes="(max-width: 768px) 92vw, 380px"
+                />
               </div>
+
+              {detailProduct.images.length > 1 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {detailProduct.images.map((img, idx) => {
+                    const active = idx === detailImageIdx;
+                    return (
+                      <button
+                        key={img.src}
+                        type="button"
+                        onClick={() => setDetailImageIdx(idx)}
+                        aria-pressed={active}
+                        className="border-2 px-3 py-1.5 text-xs font-bold transition-colors"
+                        style={{
+                          borderColor: active ? "#111111" : "#c9c3b7",
+                          backgroundColor: active ? "#111111" : "#ffffff",
+                          color: active ? "#ffffff" : "#111111",
+                        }}
+                      >
+                        {img.sudut}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <p className="mt-3 text-xs text-[#66635d]">
-                Foto referensi produk · 1 sudut tersedia
+                Foto studio fisik AGF · {detailProduct.images.length} sudut tersedia
               </p>
             </div>
 

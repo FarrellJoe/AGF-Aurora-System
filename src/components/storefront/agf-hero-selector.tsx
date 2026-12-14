@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Cloud, Heart, Leaf, Truck } from "lucide-react";
+import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -30,129 +31,42 @@ function formatRp(n: number): string {
   return `Rp${new Intl.NumberFormat("id-ID").format(n)}`;
 }
 
-/** Ilustrasi sepasang kaos kaki AGF sudut editorial untuk panggung utama & thumbnail */
-function HeroSockPairSvg({
+/** Foto studio asli kaos kaki AGF untuk panggung utama & thumbnail rail Hero */
+function HeroSockPhoto({
   product,
   size = "hero",
+  priority = false,
 }: {
   product: StoreProduct;
   size?: "hero" | "thumb";
+  priority?: boolean;
 }) {
   const isHero = size === "hero";
+  const photo = product.images[0];
+  if (!photo) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#e8e2d6] text-[10px] font-bold text-[#66635d]">
+        {product.id}
+      </div>
+    );
+  }
   return (
-    <svg
-      viewBox="0 0 360 280"
-      className={isHero ? "h-full w-full drop-shadow-[0_18px_28px_rgba(0,0,0,0.22)]" : "h-full w-full"}
-      role="img"
-      aria-label={`Kaos kaki AGF ${product.nama}`}
+    <div
+      className={
+        isHero
+          ? "relative h-full w-full overflow-hidden rounded-[22px] border-[4px] border-white/90 bg-[#eef0ec] shadow-[0_24px_48px_rgba(0,0,0,0.24)]"
+          : "relative h-full w-full overflow-hidden rounded-full bg-[#eef0ec]"
+      }
     >
-      {/* Kaos kaki belakang (sedikit lebih gelap & miring) */}
-      <g transform="translate(82, 16) rotate(12 120 120)" opacity="0.88">
-        <path
-          d="M118 22 H182 V128 C182 158 164 180 132 196 L94 214 C72 224 52 210 60 188 C66 172 84 158 106 146 L118 134 Z"
-          fill={product.swatchPrimary}
-          stroke="#111111"
-          strokeWidth={isHero ? 3 : 4}
-          strokeLinejoin="round"
-        />
-        <path
-          d="M118 22 H182 V56 H118 Z"
-          fill={product.swatchSecondary}
-          opacity="0.35"
-        />
-      </g>
-
-      {/* Kaos kaki depan (utama) */}
-      <g transform="translate(26, 20) rotate(-10 140 140)">
-        <path
-          d="M124 18 H194 V134 C194 166 172 190 138 208 L92 230 C68 242 46 226 54 202 C60 184 82 168 106 154 L124 140 Z"
-          fill={product.swatchPrimary}
-          stroke="#111111"
-          strokeWidth={isHero ? 3.5 : 4.5}
-          strokeLinejoin="round"
-        />
-
-        {/* Rib cuff */}
-        <g stroke={product.swatchSecondary} strokeWidth={isHero ? 2.5 : 3} opacity="0.65">
-          <line x1="136" y1="22" x2="136" y2="62" />
-          <line x1="150" y1="22" x2="150" y2="62" />
-          <line x1="164" y1="22" x2="164" y2="62" />
-          <line x1="178" y1="22" x2="178" y2="62" />
-        </g>
-
-        {/* Pola sesuai artikel AGF */}
-        {product.pattern === "rib" && (
-          <g stroke={product.swatchSecondary} strokeWidth="2.5" opacity="0.55">
-            <line x1="138" y1="68" x2="138" y2="146" />
-            <line x1="156" y1="68" x2="156" y2="154" />
-            <line x1="174" y1="68" x2="174" y2="148" />
-          </g>
-        )}
-        {product.pattern === "stripe" && (
-          <g fill={product.swatchSecondary}>
-            <rect x="126" y="72" width="66" height="12" />
-            <rect x="126" y="100" width="66" height="12" />
-            <rect x="126" y="128" width="64" height="12" />
-            <rect x="108" y="156" width="66" height="11" transform="rotate(-18 140 162)" />
-          </g>
-        )}
-        {product.pattern === "dots" && (
-          <g fill={product.swatchSecondary}>
-            <circle cx="144" cy="82" r="7.5" />
-            <circle cx="174" cy="92" r="6.5" />
-            <circle cx="154" cy="116" r="8" />
-            <circle cx="178" cy="136" r="6.5" />
-            <circle cx="136" cy="148" r="7.5" />
-            <circle cx="104" cy="184" r="7.5" />
-            <circle cx="142" cy="182" r="6.5" />
-          </g>
-        )}
-        {product.pattern === "geo" && (
-          <g fill={product.swatchSecondary}>
-            <polygon points="159,68 179,88 159,108 139,88" />
-            <polygon points="159,116 179,136 159,156 139,136" />
-            <polygon points="118,164 134,180 118,196 102,180" />
-          </g>
-        )}
-        {product.pattern === "wudhu" && (
-          <path
-            d="M66 190 Q90 202 82 228"
-            fill="none"
-            stroke={product.swatchSecondary}
-            strokeWidth="5"
-            strokeDasharray="7 4"
-          />
-        )}
-
-        {/* Tumit & ujung jari */}
-        <path
-          d="M194 126 C176 130 168 148 180 164 C189 154 194 140 194 126 Z"
-          fill={product.swatchSecondary}
-          opacity="0.92"
-        />
-        <path
-          d="M72 178 C56 188 48 206 58 222 C68 232 84 230 96 224 L80 174 Z"
-          fill={product.swatchSecondary}
-          opacity="0.9"
-        />
-
-        {/* Label mikro AGF di manset */}
-        {isHero && (
-          <text
-            x="159"
-            y="46"
-            textAnchor="middle"
-            fontSize="11"
-            fontWeight="800"
-            letterSpacing="2"
-            fill="#ffffff"
-            opacity="0.85"
-          >
-            AGF
-          </text>
-        )}
-      </g>
-    </svg>
+      <Image
+        src={photo.src}
+        alt={isHero ? photo.alt : ""}
+        fill
+        priority={priority}
+        sizes={isHero ? "(max-width: 768px) 240px, 320px" : "68px"}
+        className={isHero ? "object-contain object-center p-1" : "object-cover object-center"}
+      />
+    </div>
   );
 }
 
@@ -489,7 +403,7 @@ export function AgfHeroSelector({
           <div className="pointer-events-auto flex items-center gap-3 md:gap-4">
             <HexBadge sizeClass="h-14 w-12 md:h-[74px] md:w-[66px]">
               <div className="h-9 w-9 md:h-11 md:w-11">
-                <HeroSockPairSvg product={currentProduct} size="thumb" />
+                <HeroSockPhoto product={currentProduct} size="thumb" />
               </div>
             </HexBadge>
             <div>
@@ -617,11 +531,15 @@ export function AgfHeroSelector({
                 onOpenDetail(currentProduct);
               }}
               aria-label={`Lihat detail ${currentProduct.nama}`}
-              className={`group relative h-[210px] w-[270px] cursor-pointer focus:outline-none md:h-[310px] md:w-[400px] ${
+              className={`group relative h-[230px] w-[170px] cursor-pointer focus:outline-none md:h-[320px] md:w-[232px] ${
                 dir === 1 ? "agf-sock-enter-right" : "agf-sock-enter-left"
               }`}
             >
-              <HeroSockPairSvg product={currentProduct} size="hero" />
+              <HeroSockPhoto
+                product={currentProduct}
+                size="hero"
+                priority={index === DEFAULT_HERO_INDEX}
+              />
             </button>
           </div>
         </div>
@@ -707,7 +625,7 @@ export function AgfHeroSelector({
                       />
                     )}
                     <span
-                      className="flex h-full w-full items-center justify-center rounded-full border-[4px] border-white p-2 transition-transform hover:scale-105"
+                      className="flex h-full w-full items-center justify-center rounded-full border-[4px] border-white p-0.5 transition-transform hover:scale-105"
                       style={{
                         backgroundColor: "var(--disc)",
                         boxShadow: active
@@ -715,7 +633,7 @@ export function AgfHeroSelector({
                           : "0 6px 16px color-mix(in srgb, var(--sh) 16%, transparent)",
                       }}
                     >
-                      <HeroSockPairSvg product={prod} size="thumb" />
+                      <HeroSockPhoto product={prod} size="thumb" />
                     </span>
                   </button>
                 );
@@ -857,7 +775,7 @@ export function AgfHeroSelector({
           className="pointer-events-none fixed z-50"
           style={flyer.style}
         >
-          <HeroSockPairSvg product={flyer.product} size="hero" />
+          <HeroSockPhoto product={flyer.product} size="hero" />
         </div>
       )}
     </section>
