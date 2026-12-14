@@ -11,6 +11,7 @@ const MODULES = [
   "inventory",
   "production",
   "finance",
+  "storefront",
 ];
 
 function crossModuleRepoRestrictions(currentModule) {

@@ -60,3 +60,13 @@ Atas persetujuan pemilik proyek, tabel pendukung berikut ditambahkan agar seluru
   2. **Basis Akrual 3 Kolom**: `Order Bulan Ini (Resmi)` = `Dicairkan Bulan Ini` + `Pending (Cair Bulan Depan)`, dengan validasi silang otomatis `Gross + Potongan = NETT` dan `Gross Profit = NETT − HPP − Kerugian Barang Hilang`.
   3. **Alarm Rekonsiliasi**: Order selesai yang belum masuk laporan pencairan manapun (`belum_cocok`) dipisahkan dari angka resmi dan ditampilkan pada banner peringatan hingga dicocokkan oleh Owner.
   4. **Skema DB**: Tabel `rekonsiliasi_payout` (migrasi `0006_keuangan_rekonsiliasi.sql`) memakai `NUMERIC(16,2)` untuk seluruh nominal uang dan siap diekspor ke CSV untuk *Combined Income Statement*.
+
+## K-08 · Website Eksternal Storefront B2C & Pemisahan Link Development/Production
+- **Acuan**: Desain Figma Make (`AGF Studio Collection Storefront`) dan Laporan Analisis AGF Bab 10.
+- **Keputusan**:
+  1. **Satu Repositori, Dua Link Terpisah Penuh**: Dikendalikan melalui `src/middleware.ts` dan variabel `NEXT_PUBLIC_APP_SURFACE`:
+     - `storefront`: Hanya menyajikan Website Eksternal B2C (`/`, `/panduan`, `/grosir`, `/checkout`) dan memblokir `/staf/*` (404) agar pelanggan tidak pernah melihat sistem internal.
+     - `internal`: Hanya menyajikan Sistem Internal Staf (`/staf/*`) dan mengarahkan `/` serta rute storefront langsung ke `/staf/login`.
+     - Lokal: `npm run dev:store` (`http://localhost:3000`) dan `npm run dev:internal` (`http://localhost:3001`).
+  2. **Isolasi Tema CSS**: Seluruh tampilan editorial Storefront (font `DM Sans`, `Barlow Condensed`, `Instrument Serif`, sudut `0px`, palet `#ffffff`/`#111111`/`#bd3628`) diisolasi di kelas `.sf-theme` pada `src/app/(storefront)/layout.tsx` agar tidak mengubah token `--agf-*` pada ruang kerja staf.
+  3. **Domain `storefront`**: Modul murni `src/modules/storefront/domain/catalog.ts` didaftarkan pada `eslint.config.mjs` dan memuat 13 artikel katalog AGF (`A01`–`A13`), Paket 3/5 Casual, diskon grosir bertingkat MOQ 24 (kelipatan 12), dan kalkulator estimasi custom.

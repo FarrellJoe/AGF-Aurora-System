@@ -70,3 +70,56 @@
     outline-offset: 2px;
   }
 }
+
+
+/* === AGF Studio Collection Storefront (Figma Make Editorial Theme) === */
+.sf-theme {
+  --sf-paper: #ffffff;
+  --sf-ink: #111111;
+  --sf-muted: #66635d;
+  --sf-line: #c9c3b7;
+  --sf-line-soft: #e4e4e4;
+  --sf-red: #bd3628;
+  --sf-yellow: #f0b62b;
+  --sf-green: #1d9567;
+  --sf-sand: #e9e4da;
+  --font-sf-body: "DM Sans", "Inter", system-ui, sans-serif;
+  --font-sf-display: "Barlow Condensed", "Poppins", system-ui, sans-serif;
+  --font-sf-serif: "Instrument Serif", Georgia, serif;
+  background-color: var(--sf-paper);
+  color: var(--sf-ink);
+  font-family: var(--font-sf-body);
+}
+
+.sf-theme h1,
+.sf-theme h2,
+.sf-theme h3,
+.sf-theme h4 {
+  font-family: var(--font-sf-display);
+}
+
+.sf-serif-italic {
+  font-family: var(--font-sf-serif);
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+}
+
+@keyframes sf-clothesline-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.sf-clothesline-track {
+  display: flex;
+  width: max-content;
+  animation: sf-clothesline-scroll 28s linear infinite;
+}
+
+.sf-clothesline-track[data-paused="true"] {
+  animation-play-state: paused;
+}

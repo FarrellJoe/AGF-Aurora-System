@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:store": "node -e \"process.env.NEXT_PUBLIC_APP_SURFACE='storefront'; require('child_process').spawn('npx',['next','dev','-p','3000'],{stdio:'inherit',shell:true})\"",
+    "dev:internal": "node -e \"process.env.NEXT_PUBLIC_APP_SURFACE='internal'; require('child_process').spawn('npx',['next','dev','-p','3001'],{stdio:'inherit',shell:true})\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
