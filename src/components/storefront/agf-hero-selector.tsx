@@ -482,11 +482,11 @@ export function AgfHeroSelector({
       aria-label="AGF Studio Collection Colourway Selector"
       className="agf-hero-stage select-none"
     >
-      <div className="mx-auto flex h-full max-w-[1440px] flex-col justify-between px-4 py-5 md:px-10 md:py-7">
-        {/* TOP ROW: Account (Kiri) + Product Panel (Kanan) */}
-        <div className="relative z-20 flex flex-wrap items-start justify-between gap-4">
+      <div className="relative mx-auto flex min-h-[calc(100svh-76px)] max-w-[1440px] flex-col justify-between px-4 py-5 md:px-10 md:py-6">
+        {/* TOP ROW: Account (Kiri) + Product Panel (Kanan) — overlay di desktop agar panggung tengah tetap pas 1 layar */}
+        <div className="relative z-20 flex flex-wrap items-start justify-between gap-4 md:pointer-events-none">
           {/* 1. Account Block */}
-          <div className="flex items-center gap-3 md:gap-4">
+          <div className="pointer-events-auto flex items-center gap-3 md:gap-4">
             <HexBadge sizeClass="h-14 w-12 md:h-[74px] md:w-[66px]">
               <div className="h-9 w-9 md:h-11 md:w-11">
                 <HeroSockPairSvg product={currentProduct} size="thumb" />
@@ -511,7 +511,7 @@ export function AgfHeroSelector({
           </div>
 
           {/* 2. Product Facts Panel */}
-          <div className="flex flex-col items-end text-right">
+          <div className="pointer-events-auto flex flex-col items-end text-right md:absolute md:right-0 md:top-0">
             <p
               className="text-2xl font-black uppercase leading-none tracking-[-0.01em] md:text-4xl"
               style={{ color: "var(--pale)" }}
@@ -564,14 +564,14 @@ export function AgfHeroSelector({
         </div>
 
         {/* CENTER STAGE: Giant White Name + Floating AGF Sock + Shadow */}
-        <div className="relative my-auto flex flex-1 items-center justify-center py-4">
+        <div className="relative my-auto flex flex-1 items-center justify-center py-2 md:py-0">
           {/* 3. Giant White Model Name behind sock (z-1) */}
           <div
             key={`name-${current.num}`}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-center gap-[0.65em] overflow-hidden whitespace-nowrap font-black tracking-[-0.05em] text-white"
+            className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-center gap-[0.45em] overflow-hidden whitespace-nowrap font-black tracking-[-0.05em] text-white"
             style={{
-              fontSize: "clamp(54px, 11vw, 156px)",
+              fontSize: "clamp(42px, 9vw, 132px)",
               lineHeight: 0.96,
               textShadow: "0 12px 32px color-mix(in srgb, var(--sh) 14%, transparent)",
             }}
@@ -644,7 +644,7 @@ export function AgfHeroSelector({
 
           {/* Masked Rail */}
           <div
-            className="relative overflow-x-auto overflow-y-visible px-3 pb-7 pt-8 md:overflow-hidden"
+            className="relative overflow-hidden px-3 pb-7 pt-8"
             style={{
               maxWidth: "min(76vw, 680px)",
               maskImage:
@@ -770,7 +770,10 @@ export function AgfHeroSelector({
             <HexBadge sizeClass="h-11 w-10">
               <IsometricCubeIcon />
             </HexBadge>
-            <div className="relative h-9 w-[210px] rounded-full bg-white p-[3px]">
+            <div
+              className="relative h-9 w-[224px] rounded-full border-[3px] border-white p-0"
+              style={{ backgroundColor: "color-mix(in srgb, var(--esp) 55%, #000000)" }}
+            >
               <div
                 className="relative h-full rounded-full transition-all duration-700"
                 style={{
@@ -783,7 +786,7 @@ export function AgfHeroSelector({
                   style={{ backgroundColor: "var(--tip)" }}
                 />
               </div>
-              <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-extrabold text-white">
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-extrabold text-white drop-shadow-xs">
                 {formatRp(shippingValue)} /{" "}
                 <span className="ml-1" style={{ color: "var(--tip)" }}>
                   {formatRp(FREE_SHIPPING_TARGET)}
