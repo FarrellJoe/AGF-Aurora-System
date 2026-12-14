@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight, Minus, Pause, Play, Plus, Search, X } from "lucide-react";
+import { ArrowRight, Minus, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { AgfHeroSelector } from "@/components/storefront/agf-hero-selector";
 import { SockVisual } from "@/components/storefront/sock-visual";
 import {
   BUNDLE_TIERS,
@@ -19,10 +20,7 @@ function formatRp(n: number): string {
   return `Rp${new Intl.NumberFormat("id-ID").format(n)}`;
 }
 
-const CLOTHESLINE_IDS = ["A02", "A06", "A07", "A08"] as const;
-
 export default function StorefrontHomePage() {
-  const [paused, setPaused] = useState(false);
   const [activeMoodId, setActiveMoodId] = useState<(typeof OOTD_MOODS)[number]["id"]>("kantor");
   const [kategori, setKategori] = useState<"semua" | StoreCategory>("semua");
   const [query, setQuery] = useState("");
@@ -35,13 +33,6 @@ export default function StorefrontHomePage() {
   // Bundle Builder
   const [tierId, setTierId] = useState<"A14" | "A15">("A14");
   const [bundleSlots, setBundleSlots] = useState<string[]>([]);
-
-  const clotheslineProducts = useMemo(() => {
-    const base = CLOTHESLINE_IDS.map(
-      (id) => STORE_PRODUCTS.find((p) => p.id === id)!,
-    );
-    return [...base, ...base];
-  }, []);
 
   const activeMood = useMemo(
     () => OOTD_MOODS.find((m) => m.id === activeMoodId) ?? OOTD_MOODS[0]!,
@@ -97,92 +88,8 @@ export default function StorefrontHomePage() {
 
   return (
     <div>
-      {/* 1. HERO + ANIMATED CLOTHESLINE ("Jemuran Produk") */}
-      <section className="overflow-hidden border-b border-[#e4e4e4] pt-10 md:pt-14">
-        <div className="mx-auto max-w-[1440px] px-4 text-center md:px-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#66635d]">
-            AGF STUDIO COLLECTION · BANDUNG &amp; CIMAHI
-          </p>
-          <h1
-            className="mt-3 text-[44px] font-semibold leading-[0.94] tracking-[-0.045em] text-[#111111] sm:text-[56px] md:text-[72px]"
-            style={{ fontFamily: "var(--font-sf-body)" }}
-          >
-            Hari ini pakai <em className="sf-serif-italic">yang mana?</em>
-          </h1>
-        </div>
-
-        {/* Jemuran Produk */}
-        <div className="relative mt-10 py-6">
-          <div
-            className="pointer-events-none absolute inset-x-0 top-9 h-[2px] bg-[#222222]"
-            style={{ transform: "rotate(-0.45deg)" }}
-            aria-hidden="true"
-          />
-          <div className="overflow-hidden">
-            <div className="sf-clothesline-track gap-8 px-6" data-paused={paused}>
-              {clotheslineProducts.map((prod, idx) => (
-                <button
-                  key={`${prod.id}-${idx}`}
-                  type="button"
-                  onClick={() => openDetail(prod)}
-                  className="group relative flex w-[230px] shrink-0 flex-col items-center pt-3 text-left transition-transform hover:-translate-y-1 sm:w-[260px]"
-                >
-                  {/* Wooden pegs */}
-                  <div className="z-10 mb-[-10px] flex gap-10" aria-hidden="true">
-                    <span className="h-7 w-3 -rotate-6 rounded-[5px] border border-[#76542f] bg-[#b88c55]" />
-                    <span className="h-7 w-3 rotate-6 rounded-[5px] border border-[#76542f] bg-[#b88c55]" />
-                  </div>
-                  <div className="aspect-[4/5] w-full border border-[#e4e4e4] bg-white">
-                    <SockVisual product={prod} />
-                  </div>
-                  <div className="mt-2.5 flex w-full items-baseline justify-between gap-2">
-                    <span className="text-sm font-bold text-[#111111] group-hover:text-[#bd3628]">
-                      {prod.nama}
-                    </span>
-                    <span className="text-xs font-bold text-[#66635d]">
-                      {formatRp(prod.harga)}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Hero Action Bar */}
-        <div className="mt-6 border-t border-[#e5e5e5]">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-5 md:px-8">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                aria-label={paused ? "Lanjutkan jemuran produk" : "Jeda jemuran produk"}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white"
-              >
-                {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-              </button>
-              <span className="text-sm text-[#66635d]">
-                Geser untuk memilih. Ketuk untuk lihat detail.
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <a
-                href="#koleksi"
-                className="inline-flex min-h-[50px] items-center justify-center bg-[#bd3628] px-6 text-sm font-bold uppercase tracking-[0.04em] text-white hover:opacity-90"
-              >
-                Lihat semua kaos kaki
-              </a>
-              <a
-                href="#inspirasi-ootd"
-                className="inline-flex min-h-[50px] items-center justify-center border border-[#111111] bg-white px-6 text-sm font-bold uppercase tracking-[0.04em] text-[#111111] hover:bg-[#111111] hover:text-white"
-              >
-                Cari inspirasi outfit
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 1. HERO COLOURWAY SELECTOR (12 Warna Kaos Kaki AGF · Console-Game UI) */}
+      <AgfHeroSelector onOpenDetail={openDetail} />
 
       {/* 2. INSPIRASI OUTFIT (4 Mood Tabs) */}
       <section id="inspirasi-ootd" className="border-b border-[#e4e4e4] py-16 md:py-24">
