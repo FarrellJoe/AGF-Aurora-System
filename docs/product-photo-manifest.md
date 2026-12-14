@@ -39,3 +39,15 @@ Dokumen ini mencatat pemetaan antara SKU katalog storefront (`src/modules/storef
 
 *\*Catatan `A12`: Nama file sumber di `Casual Series` menggunakan ejaan tunggal `Green Nuance`, sedangkan nama tampilan storefront menggunakan `Green Nuances`; motif garis hijau sudah diverifikasi visual cocok.*  
 *\*Catatan `A01` & `A03`: Folder `Plain Rib Series / Raw` dan `Wudhu Series` juga memiliki varian warna tambahan (mis. Black, Grey, Dark Grey, White untuk Plain Rib; Cream, Putih, Salem, Hijau Tua, Ungu Muda untuk Wudhu). Saat ini storefront menampilkan 1 SKU aktif per produk (`PRB-NVY` dan `WDH-HTM`); varian warna lain dapat ditambahkan pada tahap katalog multi-varian berikutnya tanpa duplikasi master.*
+
+## Aset Editorial Lookbook (Styling & Fit Guide)
+
+Selain 28 foto studio asli produk di atas (`public/images/products/`), storefront menggunakan 3 aset editorial lookbook di `public/images/editorial/` (WebP `864×1152`, total **226,8 KB**) khusus untuk referensi styling OOTD dan tampilan model Fit & Look Guide (tidak menggantikan foto produk SKU):
+
+| Bagian | Path Web (`public/`) | Ukuran Web | Penggunaan |
+| :--- | :--- | :---: | :--- |
+| Inspirasi OOTD · Ke kantor & Fit Pria | `/images/editorial/ootd-kantor.webp` | 69,4 KB | Panel editorial *Ke kantor* & tab *Tampilan Dipakai (Pria)* |
+| Inspirasi OOTD · Ke kampus | `/images/editorial/ootd-kampus.webp` | 117,5 KB | Panel editorial *Ke kampus* |
+| Inspirasi OOTD · Acara kreatif | `/images/editorial/ootd-kreatif.webp` | 39,9 KB | Panel editorial *Acara kreatif* |
+
+*Bagian **Keunggulan Wudhu** (3-Step Guide & Anatomi Hotspot) dan **Fit & Look Guide** (tab Wanita & Mode Wudhu) menggunakan langsung foto studio asli `WDH-HTM` (`hitam-samping.webp`, `hitam-bukaan-jari.webp`, `hitam-belakang.webp`).*

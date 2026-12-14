@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { CheckCircle2, Droplets, Maximize2, Wind, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -12,9 +13,10 @@ const PERSPECTIVES: Record<
     caption: string;
     heightLabel: string;
     heightSub: string;
-    sockColor: string;
-    accentColor: string;
-    mode: "wanita" | "pria" | "wudhu";
+    photoSrc: string;
+    photoAlt: string;
+    photoFit: "cover" | "contain";
+    badgeText: string;
   }
 > = {
   wanita: {
@@ -22,117 +24,57 @@ const PERSPECTIVES: Record<
     caption: "Tinggi sebetis (Mid-Calf) yang mengikuti kontur betis dengan rapi tanpa terasa ketat.",
     heightLabel: "Sebetis / Mid-Calf",
     heightSub: "Aman menutup aurat saat duduk maupun berdiri",
-    sockColor: "#262626",
-    accentColor: "#d8cfc2",
-    mode: "wanita",
+    photoSrc: "/images/products/wdh-htm/hitam-samping.webp",
+    photoAlt: "Kaos Kaki Wudhu AGF Hitam, tinggi sebetis (Mid-Calf)",
+    photoFit: "contain",
+    badgeText: "SEBETIS · MID-CALF",
   },
   pria: {
     tabLabel: "Tampilan Dipakai (Pria)",
     caption: "Rajutan elastis yang menyesuaikan bentuk kaki lebih lebar dengan tetap nyaman di sepatu kerja atau sneakers.",
     heightLabel: "Sebetis / Mid-Calf",
     heightSub: "Tetap rapi dan tidak melorot saat berjalan jauh",
-    sockColor: "#1d2b44",
-    accentColor: "#8a5a3b",
-    mode: "pria",
+    photoSrc: "/images/editorial/ootd-kantor.webp",
+    photoAlt: "Tampilan kaos kaki AGF dipakai pria dengan celana bahan dan sepatu loafer",
+    photoFit: "cover",
+    badgeText: "ALL SIZE · FIT PRIA",
   },
   wudhu: {
     tabLabel: "Mode Wudhu (Saat Digulung)",
     caption: "Ujung jari dibuka dan telapak digulung ke pergelangan — seluruh bagian wajib wudhu terbuka bersih.",
-    heightLabel: "Tergulung di Pergelangan",
+    heightLabel: "Bukaan Jari Presisi",
     heightSub: "Praktis membasuh kaki hingga mata kaki tanpa lepas penuh",
-    sockColor: "#262626",
-    accentColor: "#bd3628",
-    mode: "wudhu",
+    photoSrc: "/images/products/wdh-htm/hitam-bukaan-jari.webp",
+    photoAlt: "Detail bukaan jari Kaos Kaki Wudhu AGF Hitam untuk berwudhu",
+    photoFit: "contain",
+    badgeText: "MODE WUDHU · BUKAAN JARI",
   },
 };
 
-function ModelPerspectiveVisual({ mode, sockColor, accentColor }: { mode: PerspectiveTab; sockColor: string; accentColor: string }) {
-  const isPria = mode === "pria";
-  const isWudhu = mode === "wudhu";
-  const legWidth = isPria ? 74 : 62;
-  const legX = isPria ? 115 : 122;
-
+function ModelPerspectiveVisual({
+  photoSrc,
+  photoAlt,
+  photoFit,
+  badgeText,
+}: {
+  photoSrc: string;
+  photoAlt: string;
+  photoFit: "cover" | "contain";
+  badgeText: string;
+}) {
   return (
-    <svg
-      viewBox="0 0 360 300"
-      className="h-full w-full"
-      role="img"
-      aria-label={`Visual model ${mode}`}
-    >
-      <rect width="360" height="300" fill="#f6f3ed" />
-
-      {/* Kaki & betis model */}
-      <path
-        d={`M${legX} 18 H${legX + legWidth} V194 C${legX + legWidth} 222 ${legX + legWidth - 14} 244 ${legX + 18} 258 L82 270 C62 274 48 260 54 242 C60 226 84 214 ${legX} 202 Z`}
-        fill="#e7d0bc"
-        stroke="#111111"
-        strokeWidth="2"
+    <div className="relative h-full w-full overflow-hidden bg-white">
+      <Image
+        src={photoSrc}
+        alt={photoAlt}
+        fill
+        sizes="(max-width: 768px) 100vw, 440px"
+        className={photoFit === "cover" ? "object-cover" : "object-contain p-4"}
       />
-
-      {isWudhu ? (
-        <>
-          {/* Kaos kaki tergulung rapi di atas mata kaki */}
-          <path
-            d={`M${legX - 2} 76 H${legX + legWidth + 2} V152 C${legX + legWidth + 2} 162 ${legX + legWidth - 8} 168 ${legX + legWidth / 2} 168 C${legX + 8} 168 ${legX - 2} 162 ${legX - 2} 152 Z`}
-            fill={sockColor}
-            stroke="#111111"
-            strokeWidth="2.5"
-          />
-          <rect
-            x={legX - 6}
-            y="148"
-            width={legWidth + 12}
-            height="18"
-            rx="9"
-            fill="#3a3a3a"
-            stroke="#111111"
-            strokeWidth="2"
-          />
-          {/* Tetesan air wudhu di area kaki yang terbuka */}
-          <path d="M84 188 C84 188 74 202 74 208 A10 10 0 0 0 94 208 C94 202 84 188 84 188 Z" fill="#0ea5e9" />
-          <path d="M106 172 C106 172 99 182 99 187 A7 7 0 0 0 113 187 C113 182 106 172 106 172 Z" fill="#0ea5e9" opacity="0.7" />
-        </>
-      ) : (
-        <>
-          {/* Kaos kaki penuh sebetis (Mid-Calf) */}
-          <path
-            d={`M${legX - 2} 76 H${legX + legWidth + 2} V196 C${legX + legWidth + 2} 224 ${legX + legWidth - 14} 246 ${legX + 18} 260 L82 272 C60 276 46 260 54 242 C62 224 86 212 ${legX - 2} 200 Z`}
-            fill={sockColor}
-            stroke="#111111"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-          {/* Manset rib atas */}
-          <rect x={legX - 2} y="76" width={legWidth + 4} height="24" fill={sockColor} stroke="#111111" strokeWidth="2" />
-          {/* Aksen tumit & garis bukaan jari rapat */}
-          <path
-            d={`M${legX + legWidth + 2} 186 C${legX + legWidth - 16} 190 ${legX + legWidth - 22} 208 ${legX + legWidth - 12} 224 C${legX + legWidth - 2} 214 ${legX + legWidth + 2} 200 ${legX + legWidth + 2} 186 Z`}
-            fill={accentColor}
-            opacity="0.9"
-          />
-          <path
-            d="M66 236 Q86 246 78 272"
-            fill="none"
-            stroke="#bd3628"
-            strokeWidth="3.5"
-            strokeDasharray="6 3"
-          />
-        </>
-      )}
-
-      {/* Indikator Garis Ukur Tinggi Kaos Kaki (Sebetis / Mid-Calf) */}
-      <g>
-        <line x1="252" y1="76" x2="252" y2={isWudhu ? 166 : 268} stroke="#bd3628" strokeWidth="2" strokeDasharray="4 3" />
-        <line x1="242" y1="76" x2="262" y2="76" stroke="#bd3628" strokeWidth="2.5" />
-        <line x1="242" y1={isWudhu ? 166 : 268} x2="262" y2={isWudhu ? 166 : 268} stroke="#bd3628" strokeWidth="2.5" />
-        <text x="270" y={isWudhu ? 118 : 168} fontSize="11" fontWeight="800" fill="#111111">
-          {isWudhu ? "TERGULUNG" : "SEBETIS"}
-        </text>
-        <text x="270" y={isWudhu ? 134 : 184} fontSize="10" fontWeight="600" fill="#66635d">
-          {isWudhu ? "Mata kaki bebas" : "Mid-Calf"}
-        </text>
-      </g>
-    </svg>
+      <span className="absolute bottom-3 left-3 bg-[#111111]/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur-xs">
+        {badgeText}
+      </span>
+    </div>
   );
 }
 
@@ -195,9 +137,10 @@ export function FitLookGuideContent({ onClose }: { onClose?: () => void }) {
         <div className="grid items-center gap-5 md:grid-cols-12">
           <div className="aspect-[6/5] w-full border border-[#e4e4e4] bg-[#f6f3ed] md:col-span-7">
             <ModelPerspectiveVisual
-              mode={current.mode}
-              sockColor={current.sockColor}
-              accentColor={current.accentColor}
+              photoSrc={current.photoSrc}
+              photoAlt={current.photoAlt}
+              photoFit={current.photoFit}
+              badgeText={current.badgeText}
             />
           </div>
 

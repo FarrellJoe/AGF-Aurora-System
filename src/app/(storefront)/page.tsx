@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Minus, Plus, Search, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AgfHeroSelector } from "@/components/storefront/agf-hero-selector";
@@ -97,24 +98,44 @@ export default function StorefrontHomePage() {
           {/* 45/55 Editorial Split */}
           <div className="mt-8 grid gap-8 lg:grid-cols-12">
             <div
-              className="relative flex min-h-[340px] flex-col justify-between p-6 text-white lg:col-span-5 lg:min-h-[480px]"
+              className="relative flex min-h-[380px] flex-col justify-between overflow-hidden p-6 text-white lg:col-span-5 lg:min-h-[500px]"
               style={{ backgroundColor: activeMood.bgTone }}
             >
-              <span className="inline-flex w-fit bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.17em] text-[#111111]">
+              {activeMood.lookbookSrc ? (
+                <>
+                  <Image
+                    src={activeMood.lookbookSrc}
+                    alt={activeMood.lookbookAlt ?? `Referensi styling ${activeMood.tabLabel}`}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                    className="object-cover"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/25"
+                    aria-hidden="true"
+                  />
+                </>
+              ) : null}
+
+              <span className="relative z-10 inline-flex w-fit bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.17em] text-[#111111]">
                 Referensi styling
               </span>
-              <div className="my-8 flex items-center justify-center gap-4">
-                {activeMood.rekomendasi.map((r) => {
-                  const prod = STORE_PRODUCTS.find((p) => p.id === r.productId)!;
-                  return (
-                    <div key={prod.id} className="h-44 w-36 border border-white/25 bg-white">
-                      <SockVisual product={prod} compact />
-                    </div>
-                  );
-                })}
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-[0.17em] text-white/70">
+
+              {!activeMood.lookbookSrc ? (
+                <div className="relative z-10 my-8 flex items-center justify-center gap-4">
+                  {activeMood.rekomendasi.map((r) => {
+                    const prod = STORE_PRODUCTS.find((p) => p.id === r.productId)!;
+                    return (
+                      <div key={prod.id} className="h-44 w-36 border border-white/25 bg-white">
+                        <SockVisual product={prod} compact />
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              <div className="relative z-10">
+                <p className="text-xs uppercase tracking-[0.17em] text-white/80">
                   Suasana · {activeMood.tabLabel}
                 </p>
                 <p className="mt-1 text-2xl font-bold">{activeMood.headline}</p>

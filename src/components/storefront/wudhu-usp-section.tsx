@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   ArrowRight,
   CheckCircle2,
@@ -16,6 +17,8 @@ interface StepItem {
   title: string;
   desc: string;
   badge: string;
+  photoSrc: string;
+  photoAlt: string;
 }
 
 const WUDHU_STEPS: readonly StepItem[] = [
@@ -24,18 +27,24 @@ const WUDHU_STEPS: readonly StepItem[] = [
     title: "Buka Ujung Jari",
     desc: "Tarik perlahan bukaan khusus di bagian depan jari kaki.",
     badge: "3 detik",
+    photoSrc: "/images/products/wdh-htm/hitam-bukaan-jari.webp",
+    photoAlt: "Detail bukaan ujung jari Kaos Kaki Wudhu AGF Hitam",
   },
   {
     num: "02",
     title: "Gulung ke Atas",
     desc: "Lipat bagian telapak kaos kaki ke arah pergelangan kaki dengan mudah.",
     badge: "Tanpa lepas sepatu lama",
+    photoSrc: "/images/products/wdh-htm/hitam-belakang.webp",
+    photoAlt: "Konstruksi tumit dan betis elastis Kaos Kaki Wudhu AGF Hitam",
   },
   {
     num: "03",
     title: "Basuh & Pakai Kembali",
     desc: "Wudhu dengan sempurna, lalu kembalikan posisi kaos kaki seperti semula.",
     badge: "Rapat kembali",
+    photoSrc: "/images/products/wdh-htm/hitam-samping.webp",
+    photoAlt: "Tampilan rapi Kaos Kaki Wudhu AGF Hitam setelah dipakai kembali",
   },
 ];
 
@@ -76,92 +85,17 @@ const HOTSPOTS: readonly HotspotItem[] = [
   },
 ];
 
-function StepIllustration({ stepNum }: { stepNum: string }) {
+function StepIllustration({ step }: { step: StepItem }) {
   return (
-    <svg
-      viewBox="0 0 260 150"
-      className="h-36 w-full"
-      role="img"
-      aria-label={`Ilustrasi langkah ${stepNum}`}
-    >
-      <rect width="260" height="150" fill="#f6f3ed" />
-      {stepNum === "01" && (
-        <g>
-          {/* Kaki + kaos kaki ditarik di ujung jari */}
-          <path
-            d="M140 16 H192 V86 C192 108 176 122 150 130 L96 136 C78 138 66 128 70 112 C74 100 92 94 114 90 L140 82 Z"
-            fill="#262626"
-            stroke="#111111"
-            strokeWidth="2.5"
-          />
-          {/* Bukaan jari disorot */}
-          <path
-            d="M72 110 Q86 118 82 135"
-            fill="none"
-            stroke="#bd3628"
-            strokeWidth="4"
-            strokeDasharray="6 3"
-          />
-          {/* Panah tarik */}
-          <path
-            d="M44 122 H66 M58 114 L66 122 L58 130"
-            fill="none"
-            stroke="#bd3628"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <text x="166" y="42" textAnchor="middle" fontSize="10" fontWeight="700" fill="#ffffff" opacity="0.8">
-            AGF
-          </text>
-        </g>
-      )}
-      {stepNum === "02" && (
-        <g>
-          {/* Telapak kaki terlihat, kaos kaki tergulung di pergelangan */}
-          <path
-            d="M142 18 H192 V84 C192 108 176 122 148 130 L90 136 C70 138 58 126 64 112 C70 100 94 94 120 90 L142 82 Z"
-            fill="#e9d3be"
-            stroke="#111111"
-            strokeWidth="2"
-          />
-          {/* Kaos kaki digulung ke atas pergelangan */}
-          <path
-            d="M138 18 H196 V68 C196 76 188 82 167 82 C146 82 138 76 138 68 Z"
-            fill="#262626"
-            stroke="#111111"
-            strokeWidth="2.5"
-          />
-          <rect x="134" y="64" width="66" height="14" rx="7" fill="#3a3a3a" stroke="#111111" strokeWidth="2" />
-          {/* Panah gulung ke atas */}
-          <path
-            d="M112 96 L124 62 M116 66 L124 62 L128 70"
-            fill="none"
-            stroke="#bd3628"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-      )}
-      {stepNum === "03" && (
-        <g>
-          {/* Tetesan air wudhu + kaos kaki kembali rapat */}
-          <path
-            d="M140 18 H192 V86 C192 108 176 122 150 130 L96 136 C78 138 66 128 70 112 C74 100 92 94 114 90 L140 82 Z"
-            fill="#262626"
-            stroke="#111111"
-            strokeWidth="2.5"
-          />
-          {/* Tetesan air */}
-          <path d="M54 52 C54 52 44 66 44 72 A10 10 0 0 0 64 72 C64 66 54 52 54 52 Z" fill="#0ea5e9" />
-          <path d="M80 34 C80 34 73 44 73 49 A7 7 0 0 0 87 49 C87 44 80 34 80 34 Z" fill="#0ea5e9" opacity="0.7" />
-          {/* Centang rapi */}
-          <circle cx="84" cy="118" r="12" fill="#1d9567" />
-          <path d="M78 118 L82 122 L90 114" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
-        </g>
-      )}
-    </svg>
+    <div className="relative h-48 w-full overflow-hidden bg-[#f6f3ed]">
+      <Image
+        src={step.photoSrc}
+        alt={step.photoAlt}
+        fill
+        sizes="(max-width: 768px) 100vw, 33vw"
+        className="object-contain p-3"
+      />
+    </div>
   );
 }
 
@@ -239,7 +173,7 @@ export function WudhuUspSection({
                   }}
                 >
                   <div className="border-b border-[#e4e4e4]">
-                    <StepIllustration stepNum={st.num} />
+                    <StepIllustration step={st} />
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div>
@@ -276,49 +210,22 @@ export function WudhuUspSection({
             <span className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#66635d]">
               ANATOMI INTERAKTIF · KETUK TITIK FITUR
             </span>
-            <div className="relative mt-2 aspect-[4/4] w-full">
-              <svg
-                viewBox="0 0 320 320"
-                className="h-full w-full"
-                role="img"
-                aria-label="Anatomi fitur Kaos Kaki Wudhu AGF"
-              >
-                {/* Manset Karet Atas */}
-                <path
-                  d="M132 28 H212 V72 H132 Z"
-                  fill="#1f1f1f"
-                  stroke="#111111"
-                  strokeWidth="3"
-                />
-                <g stroke="#d8cfc2" strokeWidth="2.5" opacity="0.55">
-                  <line x1="146" y1="32" x2="146" y2="68" />
-                  <line x1="162" y1="32" x2="162" y2="68" />
-                  <line x1="178" y1="32" x2="178" y2="68" />
-                  <line x1="194" y1="32" x2="194" y2="68" />
-                </g>
-                {/* Badan Kaos Kaki */}
-                <path
-                  d="M132 72 H212 V188 C212 224 188 250 148 268 L94 290 C68 300 44 282 54 256 C62 236 86 220 114 206 L132 192 Z"
-                  fill="#262626"
-                  stroke="#111111"
-                  strokeWidth="3"
-                  strokeLinejoin="round"
-                />
-                {/* Tumit */}
-                <path
-                  d="M212 178 C192 182 184 202 196 220 C206 208 212 194 212 178 Z"
-                  fill="#d8cfc2"
-                  opacity="0.85"
-                />
-                {/* Bukaan Jari Presisi */}
-                <path
-                  d="M66 244 Q92 256 82 288"
-                  fill="none"
-                  stroke="#bd3628"
-                  strokeWidth="5"
-                  strokeDasharray="7 4"
-                />
-              </svg>
+            <div className="relative mt-2 aspect-[4/4] w-full overflow-hidden bg-white">
+              <Image
+                src={
+                  activeHotspot.id === "bukaan"
+                    ? "/images/products/wdh-htm/hitam-bukaan-jari.webp"
+                    : "/images/products/wdh-htm/hitam-samping.webp"
+                }
+                alt={
+                  activeHotspot.id === "bukaan"
+                    ? "Detail bukaan jari presisi Kaos Kaki Wudhu AGF Hitam"
+                    : "Anatomi fitur Kaos Kaki Wudhu AGF Hitam"
+                }
+                fill
+                sizes="(max-width: 1024px) 100vw, 440px"
+                className="object-contain p-4"
+              />
 
               {/* Clickable / Hoverable Hotspot Pins */}
               {HOTSPOTS.map((hs) => {

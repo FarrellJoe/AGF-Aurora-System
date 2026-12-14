@@ -50,6 +50,9 @@ export interface OotdMood {
   subcopy: string;
   bgTone: string;
   accentTone: string;
+  /** Foto lookbook editorial opsional (WebP lokal) */
+  lookbookSrc?: string;
+  lookbookAlt?: string;
   rekomendasi: Array<{ productId: string; alasan: string }>;
 }
 
@@ -424,6 +427,8 @@ export const OOTD_MOODS: readonly OotdMood[] = [
     subcopy: "Dua cara menyambungkan celana navy dengan loafer cokelat.",
     bgTone: "#232c3b",
     accentTone: "#8a5a3b",
+    lookbookSrc: "/images/editorial/ootd-kantor.webp",
+    lookbookAlt: "Referensi styling ke kantor: celana navy, loafer cokelat, dan kaos kaki garis navy cokelat",
     rekomendasi: [
       { productId: "A01", alasan: "Untuk tampilan senada" },
       { productId: "A02", alasan: "Untuk sedikit motif" },
@@ -436,6 +441,8 @@ export const OOTD_MOODS: readonly OotdMood[] = [
     subcopy: "Ringan dipakai dari kelas pagi sampai nongkrong sore.",
     bgTone: "#26374a",
     accentTone: "#6aa2c8",
+    lookbookSrc: "/images/editorial/ootd-kampus.webp",
+    lookbookAlt: "Referensi styling ke kampus: denim, sneakers putih, dan kaos kaki motif navy",
     rekomendasi: [
       { productId: "A07", alasan: "Untuk aksen denim" },
       { productId: "A05", alasan: "Untuk tampilan bersih" },
@@ -448,6 +455,8 @@ export const OOTD_MOODS: readonly OotdMood[] = [
     subcopy: "Pola grafis hitam-putih yang mencuri perhatian tanpa berlebihan.",
     bgTone: "#1c1c1c",
     accentTone: "#bd3628",
+    lookbookSrc: "/images/editorial/ootd-kreatif.webp",
+    lookbookAlt: "Referensi styling acara kreatif: celana hitam, sepatu derby, dan kaos kaki motif monokrom",
     rekomendasi: [
       { productId: "A06", alasan: "Untuk titik fokus grafis" },
       { productId: "A04", alasan: "Untuk garis monokrom" },
