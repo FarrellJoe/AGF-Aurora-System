@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { ChannelBadge } from "@/components/ui/channel-badge";
 import type { ReviewQueueItem } from "@/modules/sku-mapping/domain/types";
+import { useStaffSession } from "@/shared/auth/role-session";
 import { demoListReviewQueue, demoResolveReview } from "@/shared/demo/demo-store";
 
 const SUGGESTED_SKUS = ["AGF-EC-BK-M", "AGF-SA-WH-L", "AGF-DR-EM-M"] as const;
@@ -19,9 +20,11 @@ export default function AntreanTinjauanPage() {
   const [skuByReview, setSkuByReview] = useState<Record<number, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const { session } = useStaffSession();
+  const isLiveSession = session?.mode === "live";
 
   const reviewQuery = useQuery<{ data: ReviewQueueItem[] }>({
-    queryKey: ["review-queue"],
+    queryKey: ["review-queue", session?.mode],
     queryFn: async () => {
       try {
         const res = await fetch("/api/v1/review-queue", { headers: getAuthHeaders() });
@@ -29,8 +32,12 @@ export default function AntreanTinjauanPage() {
           setIsDemoMode(false);
           return (await res.json()) as { data: ReviewQueueItem[] };
         }
-      } catch {
-        // fallback ke demo store
+        if (isLiveSession) {
+          throw new Error("Gagal memuat antrean tinjauan dari server live.");
+        }
+      } catch (err) {
+        if (isLiveSession) throw err;
+        // fallback ke demo store khusus mode demo
       }
       setIsDemoMode(true);
       return { data: demoListReviewQueue() };

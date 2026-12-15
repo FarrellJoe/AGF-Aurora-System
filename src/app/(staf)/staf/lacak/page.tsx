@@ -3,6 +3,7 @@
 import { Search, Truck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { TrackPackageResult } from "@/modules/shipping-fulfillment/domain/types";
+import { useStaffSession } from "@/shared/auth/role-session";
 import { demoTrackResi } from "@/shared/demo/demo-store";
 
 const SAMPLE_RESI = [
@@ -16,6 +17,8 @@ export default function LacakPaketPage() {
   const [result, setResult] = useState<TrackPackageResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { session } = useStaffSession();
+  const isLiveSession = session?.mode === "live";
 
   async function handleTrack(e: FormEvent) {
     e.preventDefault();
@@ -40,6 +43,10 @@ export default function LacakPaketPage() {
       }
 
       if (!resolved) {
+        if (isLiveSession) {
+          setErrorMsg("Nomor resi tidak ditemukan pada server live.");
+          return;
+        }
         const demo = demoTrackResi(trimmed);
         if (demo) setResult(demo);
         else setErrorMsg(`Nomor resi '${trimmed}' tidak ditemukan.`);

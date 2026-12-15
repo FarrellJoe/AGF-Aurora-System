@@ -3,6 +3,7 @@
 import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
 import { AlertCircle, Camera, CameraOff, CheckCircle2, QrCode } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useStaffSession } from "@/shared/auth/role-session";
 import { demoScanResi } from "@/shared/demo/demo-store";
 
 function getAuthHeaders(): HeadersInit {
@@ -25,6 +26,8 @@ export default function ScanResiMobilePage() {
   const [cameraActive, setCameraActive] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
+  const { session } = useStaffSession();
+  const isLiveSession = session?.mode === "live";
 
   useEffect(() => {
     return () => {
@@ -95,6 +98,14 @@ export default function ScanResiMobilePage() {
       }
 
       if (!handledByApi) {
+        if (isLiveSession) {
+          setFeedback({
+            type: "error",
+            title: "Gagal terhubung ke server live",
+            detail: "Pemindaian resi tidak dialihkan ke data demo pada sesi live.",
+          });
+          return;
+        }
         const demoRes = demoScanResi(trimmed);
         if (demoRes.ok) {
           setFeedback({

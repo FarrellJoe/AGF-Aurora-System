@@ -15,7 +15,9 @@ import { useParams } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useState, type FormEvent } from "react";
 import { ChannelBadge } from "@/components/ui/channel-badge";
+import { canExecuteFulfillment } from "@/modules/auth-access/domain/portal-rbac";
 import type { OrderDetailDto } from "@/modules/order-management/domain/types";
+import { useStaffSession } from "@/shared/auth/role-session";
 import {
   demoAddNote,
   demoAdvanceOrderStatus,
@@ -37,9 +39,12 @@ export default function OrderDetailPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const { session } = useStaffSession();
+  const canFulfill = canExecuteFulfillment(session);
+  const isLiveSession = session?.mode === "live";
 
   const detailQuery = useQuery<OrderDetailDto | null>({
-    queryKey: ["order-detail", orderId, revealPii],
+    queryKey: ["order-detail", orderId, revealPii, session?.mode],
     queryFn: async () => {
       try {
         const qs = revealPii ? "?reveal_pii=true" : "";
@@ -50,8 +55,12 @@ export default function OrderDetailPage() {
           setIsDemoMode(false);
           return (await res.json()) as OrderDetailDto;
         }
+        if (isLiveSession) {
+          return null;
+        }
       } catch {
-        // fallback ke demo store
+        if (isLiveSession) return null;
+        // fallback ke demo store khusus mode demo
       }
       setIsDemoMode(true);
       return Number.isInteger(numericId)
@@ -183,7 +192,7 @@ export default function OrderDetailPage() {
               <span>Tampilkan data penerima</span>
             </button>
           )}
-          {resi && (
+          {canFulfill && resi && (
             <button
               type="button"
               onClick={() => window.print()}
@@ -193,7 +202,7 @@ export default function OrderDetailPage() {
               <span>Cetak label resi</span>
             </button>
           )}
-          {isDemoMode && order.status === "sudah_diresi" && (
+          {canFulfill && isDemoMode && order.status === "sudah_diresi" && (
             <button
               type="button"
               onClick={() => handleAdvance("menunggu_pickup", "Packing selesai")}
@@ -203,7 +212,7 @@ export default function OrderDetailPage() {
               <span>Packing selesai</span>
             </button>
           )}
-          {isDemoMode && order.status === "menunggu_pickup" && (
+          {canFulfill && isDemoMode && order.status === "menunggu_pickup" && (
             <button
               type="button"
               onClick={() => handleAdvance("dikirim", "Serah kurir (pickup dikonfirmasi)")}
@@ -213,7 +222,7 @@ export default function OrderDetailPage() {
               <span>Konfirmasi pickup kurir</span>
             </button>
           )}
-          {isDemoMode && order.status === "dikirim" && (
+          {canFulfill && isDemoMode && order.status === "dikirim" && (
             <button
               type="button"
               onClick={() => handleAdvance("selesai", "Paket diterima pelanggan")}

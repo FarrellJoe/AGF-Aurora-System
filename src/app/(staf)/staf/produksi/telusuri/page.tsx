@@ -17,14 +17,12 @@ import { TAHAP_VISUAL } from "@/components/production/tahap-visual";
 import {
   AKSI_LABEL,
   TAHAP_LABEL,
-  computeBatchVariance,
   parseBatchScan,
-  type BatchProduksi,
 } from "@/modules/production/domain/batch";
-import {
-  productionFindByToken,
-  productionGetSnapshot,
-} from "@/shared/demo/production-store";
+import type {
+  ProductionWorkspaceDto,
+  SanitizedBatchDto,
+} from "@/modules/production/services/demo-production-service";
 
 function formatWaktu(iso: string): string {
   return new Intl.DateTimeFormat("id-ID", {
@@ -39,7 +37,8 @@ function formatWaktu(iso: string): string {
 export default function TelusuriBatchPage() {
   const [kode, setKode] = useState("");
   const [cameraActive, setCameraActive] = useState(false);
-  const [foundBatch, setFoundBatch] = useState<BatchProduksi | null>(null);
+  const [batches, setBatches] = useState<SanitizedBatchDto[]>([]);
+  const [foundBatch, setFoundBatch] = useState<SanitizedBatchDto | null>(null);
   const [errorMsg, setErrorMsg] = useState<{ title: string; detail: string } | null>(null);
   const [sampleTokens, setSampleTokens] = useState<Array<{ label: string; token: string }>>([]);
 
@@ -47,17 +46,46 @@ export default function TelusuriBatchPage() {
   const controlsRef = useRef<IScannerControls | null>(null);
 
   useEffect(() => {
-    const batches = productionGetSnapshot().batches;
-    const withQr = batches
-      .filter((b) => Boolean(b.qrToken))
-      .slice(0, 3)
-      .map((b) => ({
-        label: `${b.kodeBatch} (${b.namaArtikel})`,
-        token: b.qrToken!,
-      }));
-    setSampleTokens(withQr);
+    let active = true;
+    fetch("/api/v1/staf/production", { cache: "no-store" })
+      .then(async (res) => {
+        const json = (await res.json().catch(() => null)) as
+          | ProductionWorkspaceDto
+          | { error?: { message?: string } }
+          | null;
+        if (!active) return;
+        if (!res.ok || !json || "error" in json) {
+          setErrorMsg({
+            title: "Data batch belum tersedia",
+            detail:
+              (json && "error" in json ? json.error?.message : null) ??
+              "Gagal memuat daftar batch dari server.",
+          });
+          return;
+        }
+        const loaded = json as ProductionWorkspaceDto;
+        setBatches(loaded.batches);
+        setSampleTokens(
+          loaded.batches
+            .filter((b) => Boolean(b.qrToken))
+            .slice(0, 3)
+            .map((b) => ({
+              label: `${b.kodeBatch} (${b.namaArtikel})`,
+              token: b.qrToken!,
+            })),
+        );
+      })
+      .catch(() => {
+        if (active) {
+          setErrorMsg({
+            title: "Gagal terhubung ke server",
+            detail: "Periksa koneksi lalu muat ulang halaman.",
+          });
+        }
+      });
 
     return () => {
+      active = false;
       controlsRef.current?.stop();
     };
   }, []);
@@ -78,7 +106,9 @@ export default function TelusuriBatchPage() {
       return;
     }
 
-    const match = productionFindByToken(parsed.token);
+    const norm = parsed.token.trim().toUpperCase();
+    const match =
+      batches.find((b) => b.qrToken === norm || b.kodeBatch.toUpperCase() === norm) ?? null;
     if (!match) {
       setErrorMsg({
         title: "Batch tidak ditemukan",
@@ -130,7 +160,7 @@ export default function TelusuriBatchPage() {
     lookupCode(kode);
   }
 
-  const variance = foundBatch ? computeBatchVariance(foundBatch) : null;
+  const variance = foundBatch ? foundBatch.variance : null;
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-5">

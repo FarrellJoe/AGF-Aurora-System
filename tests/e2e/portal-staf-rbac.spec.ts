@@ -137,4 +137,36 @@ test.describe("Portal Staf AGF · Login Demo Terisolasi, RBAC Server & Alur Prio
     await expect(page.getByText("Recap P/L")).toHaveCount(0);
     await expect(page.getByText("Gross Profit")).toHaveCount(0);
   });
+
+  test("Telusuri QR Batch terhubung server API (menolak QR resi) dan semua layar inti bebas overflow di mobile 320px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+
+    await page.goto("/staf/login");
+    await page.locator("#demo-account-select").selectOption("demo-owner");
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await expect(page).toHaveURL(/\/staf\/portal/);
+
+    for (const path of [
+      "/staf/portal",
+      "/staf/stok-opname",
+      "/staf/produksi",
+      "/staf/produksi/telusuri",
+      "/staf/retur",
+      "/staf/keuangan",
+    ]) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `Overflow horizontal di ${path} (320px)`).toBeLessThanOrEqual(4);
+    }
+
+    // Uji tolak QR resi di Telusuri QR Batch
+    await page.goto("/staf/produksi/telusuri");
+    await page.locator("#batch-qr-input").fill("AGF-RSI-SPX-0001");
+    await page.getByRole("button", { name: "Telusuri batch" }).click();
+    await expect(page.getByText("Salah jenis kode QR")).toBeVisible();
+  });
 });
