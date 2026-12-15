@@ -12,6 +12,24 @@ test.describe("Modul Omnichannel Pesanan AGF — Alur Prototype & Responsif", ()
         body: JSON.stringify({
           access_token: "e2e-access-token",
           token_type: "Bearer",
+          session: {
+            accountId: 1,
+            login: "wimar@agf.id",
+            nama: "Kak Wimar",
+            mode: "live",
+            activeAssignmentId: "live-1-owner",
+            assignments: [
+              {
+                id: "live-1-owner",
+                peran: "owner",
+                labelPeran: "Owner",
+                zonaKode: null,
+                zonaLabel: "Semua zona",
+                tokoScope: null,
+                aktif: true,
+              },
+            ],
+          },
           pengguna: {
             id: 1,
             login: "wimar@agf.id",
@@ -20,6 +38,43 @@ test.describe("Modul Omnichannel Pesanan AGF — Alur Prototype & Responsif", ()
             toko_scope: null,
           },
         }),
+      });
+    });
+
+    await page.route("**/api/v1/auth/session", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          authenticated: true,
+          demoModeEnabled: true,
+          session: {
+            accountId: 1,
+            login: "wimar@agf.id",
+            nama: "Kak Wimar",
+            mode: "live",
+            activeAssignmentId: "live-1-owner",
+            assignments: [
+              {
+                id: "live-1-owner",
+                peran: "owner",
+                labelPeran: "Owner",
+                zonaKode: null,
+                zonaLabel: "Semua zona",
+                tokoScope: null,
+                aktif: true,
+              },
+            ],
+          },
+        }),
+      });
+    });
+
+    await page.route("**/api/v1/staf/simulator", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ allowed: true, mode: "live", toko_kode: "agf-sim-shopee", mode_uji: true }),
       });
     });
 
@@ -219,12 +274,13 @@ test.describe("Modul Omnichannel Pesanan AGF — Alur Prototype & Responsif", ()
 
     // 1. Login
     await page.goto("/staf/login");
-    await page.getByLabel("Email atau login staf").fill("wimar@agf.id");
+    await page.getByLabel("Email").fill("wimar@agf.id");
     await page.getByLabel("Kata sandi").fill("OwnerBenar#2026");
     await page.getByRole("button", { name: "Masuk" }).click();
-    await expect(page).toHaveURL(/\/staf\/pesanan/);
+    await expect(page).toHaveURL(/\/staf\/portal/);
 
     // 2. Pesanan tampil di daftar + lencana keterlambatan & kanal
+    await page.goto("/staf/pesanan");
     await expect(page.getByText("SHP-42-0001")).toBeVisible();
     await expect(page.getByText("Lewat 3 jam")).toBeVisible();
 
@@ -244,7 +300,7 @@ test.describe("Modul Omnichannel Pesanan AGF — Alur Prototype & Responsif", ()
     await page.goto("/staf/scan");
     await page.getByLabel("Kode QR resi").fill("AGF-BCH-20261207-01");
     await page.getByRole("button", { name: "Konfirmasi scan resi" }).click();
-    await expect(page.getByText("Kode ini bukan QR resi")).toBeVisible();
+    await expect(page.getByText("Kode ini bukan QR resi").first()).toBeVisible();
 
     await page.getByLabel("Kode QR resi").fill("AGF-RSI-GSD-7F3C9A2B");
     await page.getByRole("button", { name: "Konfirmasi scan resi" }).click();

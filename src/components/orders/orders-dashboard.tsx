@@ -33,6 +33,11 @@ import type {
 } from "@/modules/order-management/domain/types";
 import { SUMMARY_STAGES } from "@/modules/order-management/domain/types";
 import {
+  canAccessSimulatorModule,
+  canExecuteFulfillment,
+} from "@/modules/auth-access/domain/portal-rbac";
+import { useStaffSession } from "@/shared/auth/role-session";
+import {
   demoAdvanceOrderStatus,
   demoAssignShipments,
   demoGetSummary,
@@ -189,9 +194,13 @@ export function OrdersDashboard() {
     targetStage?: string;
   } | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const { session } = useStaffSession();
+  const canFulfill = canExecuteFulfillment(session);
+  const canOpenSim = canAccessSimulatorModule(session);
+  const isLiveSession = session?.mode === "live";
 
   const summaryQuery = useQuery<OrderSummaryDto>({
-    queryKey: ["orders-summary", kanal],
+    queryKey: ["orders-summary", kanal, session?.mode],
     queryFn: async () => {
       try {
         const qs = kanal ? `?kanal=${encodeURIComponent(kanal)}` : "";
@@ -202,8 +211,12 @@ export function OrdersDashboard() {
           setIsDemoMode(false);
           return (await res.json()) as OrderSummaryDto;
         }
-      } catch {
-        // Fallback ke prototype interaktif lokal
+        if (isLiveSession) {
+          throw new Error("Gagal memuat ringkasan pesanan dari server live.");
+        }
+      } catch (err) {
+        if (isLiveSession) throw err;
+        // Fallback ke prototype interaktif lokal khusus mode demo
       }
       setIsDemoMode(true);
       return demoGetSummary(kanal || undefined);
@@ -222,7 +235,7 @@ export function OrdersDashboard() {
       adaCatatan: number;
     };
   }>({
-    queryKey: ["orders-list", status, kanal, ekspedisi, batas, searchQuery, cursor],
+    queryKey: ["orders-list", status, kanal, ekspedisi, batas, searchQuery, cursor, session?.mode],
     queryFn: async () => {
       try {
         const params = new URLSearchParams();
@@ -245,8 +258,12 @@ export function OrdersDashboard() {
             limit: number;
           };
         }
-      } catch {
-        // Fallback ke prototype interaktif lokal
+        if (isLiveSession) {
+          throw new Error("Gagal memuat daftar pesanan dari server live.");
+        }
+      } catch (err) {
+        if (isLiveSession) throw err;
+        // Fallback ke prototype interaktif lokal khusus mode demo
       }
       setIsDemoMode(true);
       return demoListOrders({
@@ -483,13 +500,15 @@ export function OrdersDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/staf/simulator"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3.5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
-          >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>Panduan</span>
-          </Link>
+          {canOpenSim && (
+            <Link
+              href="/staf/simulator"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3.5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>Simulator</span>
+            </Link>
+          )}
 
           <span className="hidden items-center gap-1.5 text-sm text-[var(--agf-ink-muted)] xl:inline-flex">
             <span
@@ -897,7 +916,7 @@ export function OrdersDashboard() {
               </span>
             </label>
 
-            {status === "diproses_admin" && (
+            {canFulfill && status === "diproses_admin" && (
               <button
                 type="button"
                 onClick={handleBulkNextStep}
@@ -909,7 +928,7 @@ export function OrdersDashboard() {
               </button>
             )}
 
-            {status === "sudah_diresi" && (
+            {canFulfill && status === "sudah_diresi" && (
               <button
                 type="button"
                 onClick={handleBulkNextStep}
@@ -921,7 +940,7 @@ export function OrdersDashboard() {
               </button>
             )}
 
-            {status === "menunggu_pickup" && (
+            {canFulfill && status === "menunggu_pickup" && (
               <button
                 type="button"
                 onClick={handleBulkNextStep}
@@ -959,14 +978,18 @@ export function OrdersDashboard() {
               Belum ada pesanan pada tahap ini
             </h2>
             <p className="max-w-md text-sm text-[var(--agf-ink-muted)]">
-              Klik Sinkronkan atau buka Simulator Kanal untuk menghasilkan pesanan uji.
+              {canOpenSim
+                ? "Klik Sinkronkan atau buka Simulator Kanal untuk menghasilkan pesanan uji."
+                : "Tidak ada pesanan pada tahap ini saat ini."}
             </p>
-            <Link
-              href="/staf/simulator"
-              className="inline-flex h-11 items-center rounded-lg bg-[var(--agf-cta)] px-5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white"
-            >
-              Buka simulator kanal
-            </Link>
+            {canOpenSim && (
+              <Link
+                href="/staf/simulator"
+                className="inline-flex h-11 items-center rounded-lg bg-[var(--agf-cta)] px-5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white"
+              >
+                Buka simulator kanal
+              </Link>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-[var(--agf-border)]">
@@ -1139,7 +1162,7 @@ export function OrdersDashboard() {
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        {order.status === "diproses_admin" && !order.ada_tinjauan_terbuka && (
+                        {canFulfill && order.status === "diproses_admin" && !order.ada_tinjauan_terbuka && (
                           <button
                             type="button"
                             onClick={() => void handleQuickStep(order)}
@@ -1150,7 +1173,7 @@ export function OrdersDashboard() {
                           </button>
                         )}
 
-                        {order.status === "menunggu_diresi" && (
+                        {canFulfill && order.status === "menunggu_diresi" && (
                           <button
                             type="button"
                             onClick={() => void handleQuickStep(order)}
@@ -1161,7 +1184,7 @@ export function OrdersDashboard() {
                           </button>
                         )}
 
-                        {order.status === "sudah_diresi" && (
+                        {canFulfill && order.status === "sudah_diresi" && (
                           <button
                             type="button"
                             onClick={() => void handleQuickStep(order)}
@@ -1172,7 +1195,7 @@ export function OrdersDashboard() {
                           </button>
                         )}
 
-                        {order.status === "menunggu_pickup" && (
+                        {canFulfill && order.status === "menunggu_pickup" && (
                           <button
                             type="button"
                             onClick={() => void handleQuickStep(order)}
@@ -1183,7 +1206,7 @@ export function OrdersDashboard() {
                           </button>
                         )}
 
-                        {order.status === "dikirim" && (
+                        {canFulfill && order.status === "dikirim" && (
                           <button
                             type="button"
                             onClick={() => void handleQuickStep(order)}
