@@ -586,6 +586,25 @@ function ReturContent() {
                     </button>
                   </div>
                 )}
+
+                {rc.audit.length > 0 && (
+                  <details className="border-t border-[var(--agf-border)] pt-2 text-xs">
+                    <summary className="cursor-pointer font-semibold text-[var(--agf-ink-muted)]">
+                      Riwayat audit keputusan &amp; status ({rc.audit.length})
+                    </summary>
+                    <ol className="mt-2 flex flex-col gap-1.5">
+                      {rc.audit.map((a) => (
+                        <li
+                          key={a.id}
+                          className="rounded-lg bg-[var(--agf-canvas)] px-3 py-2 text-[var(--agf-ink)]"
+                        >
+                          <strong>{a.aksi}</strong> · {a.akunNama} ({a.peranAktif}) — {a.alasan}
+                          {a.buktiRef ? ` · Bukti: ${a.buktiRef}` : ""}
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
               </article>
             );
           })}

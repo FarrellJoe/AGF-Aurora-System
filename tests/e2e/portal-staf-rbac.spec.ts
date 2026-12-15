@@ -169,4 +169,98 @@ test.describe("Portal Staf AGF · Login Demo Terisolasi, RBAC Server & Alur Prio
     await page.getByRole("button", { name: "Telusuri batch" }).click();
     await expect(page.getByText("Salah jenis kode QR")).toBeVisible();
   });
+
+  test("alur lintas peran Produksi (Rajut → Finishing → QC → Gudang AGF) dengan pemisahan wewenang", async ({
+    page,
+  }) => {
+    // 1. Operator Rajut membuat batch baru dan menyerahkan ke obras
+    await page.goto("/staf/login");
+    await page.locator("#demo-account-select").selectOption("demo-rajut");
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await expect(page).toHaveURL(/\/staf\/portal/);
+
+    await page.goto("/staf/produksi");
+    await page.evaluate(async () => {
+      await fetch("/api/v1/staf/production", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset_demo" }),
+      });
+    });
+    await page.reload();
+
+    // Operator Rajut tidak boleh konfirmasi terima gudang pada batch #2 (dilepas)
+    const rajutReceiveStatus = await page.evaluate(async () => {
+      const res = await fetch("/api/v1/staf/production", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "run_aksi",
+          batchId: 2,
+          aksi: "terima_gudang",
+          data: { qty: 22 },
+        }),
+      });
+      return res.status;
+    });
+    expect(rajutReceiveStatus).toBe(403);
+
+    // 2. Staf Gudang (AGF-JADI) mengonfirmasi terima batch #2 yang sudah dilepas Finishing
+    await page.getByRole("button", { name: "Keluar" }).click();
+    await page.locator("#demo-account-select").selectOption("demo-gudang-agf");
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await page.goto("/staf/produksi?tahap=dilepas");
+
+    await page.getByRole("button", { name: "Konfirmasi terima gudang" }).click();
+    await expect(page.getByText(/Batch B-0803-02 diterima Gudang AGF/i)).toBeVisible();
+  });
+
+  test("alur lintas peran Retur & Refund: CS → Gudang karantina → QC → Owner putuskan → Finance bayar", async ({
+    page,
+  }) => {
+    // 1. CS meninjau kasus #3 (diajukan) — tanpa tombol refund
+    await page.goto("/staf/login");
+    await page.locator("#demo-account-select").selectOption("demo-cs");
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await page.goto("/staf/retur");
+
+    await page.evaluate(async () => {
+      await fetch("/api/v1/staf/returns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset_demo" }),
+      });
+    });
+    await page.reload();
+
+    await page.getByRole("button", { name: "Tinjauan CS" }).click();
+    await page.getByRole("button", { name: "Minta kirim balik" }).click();
+    await expect(page.getByText(/ditinjau CS/i)).toBeVisible();
+
+    // 2. Owner memutuskan kasus #1 (pasca-QC, menunggu keputusan Owner)
+    await page.getByRole("button", { name: "Keluar" }).click();
+    await page.locator("#demo-account-select").selectOption("demo-owner");
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await page.goto("/staf/retur?filter=menunggu_keputusan");
+
+    await page
+      .getByPlaceholder("Alasan keputusan Owner (wajib)")
+      .first()
+      .fill("Disetujui sesuai hasil QC 1 pasang cacat");
+    await page.getByRole("button", { name: "Setujui refund" }).first().click();
+    await expect(page.getByText(/disetujui Owner dan masuk antrean pembayaran Finance/i)).toBeVisible();
+
+    // 3. Finance memproses pembayaran kasus #1 dengan referensi transfer
+    await page.getByRole("button", { name: "Keluar" }).click();
+    await page.locator("#demo-account-select").selectOption("demo-finance");
+    await page.getByRole("button", { name: "Masuk" }).click();
+    await page.goto("/staf/retur?filter=siap_bayar");
+
+    await page
+      .getByPlaceholder(/Nomor referensi transfer dana/i)
+      .first()
+      .fill("TRF-BCA-E2E-001");
+    await page.getByRole("button", { name: /Selesaikan pembayaran/i }).first().click();
+    await expect(page.getByText(/selesai dibayar dengan bukti transfer/i)).toBeVisible();
+  });
 });

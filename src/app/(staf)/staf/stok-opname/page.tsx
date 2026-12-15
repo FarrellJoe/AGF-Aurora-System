@@ -992,6 +992,7 @@ function StokOpnameContent() {
                     {s.diputuskanOleh && (
                       <p className="mt-3 text-xs text-[var(--agf-ink-muted)]">
                         Diputuskan oleh <strong>{s.diputuskanOleh}</strong>
+                        {s.diputuskanOlehPeran ? ` (${s.diputuskanOlehPeran})` : ""}
                         {s.catatanApproval ? ` — "${s.catatanApproval}"` : ""}
                         {s.mutasiLedgerIds.length > 0
                           ? ` · Ref mutasi: ${s.mutasiLedgerIds.join(", ")}`
@@ -1001,6 +1002,31 @@ function StokOpnameContent() {
                   </article>
                 );
               })
+          )}
+
+          {/* Riwayat Audit & Mutasi Ledger (NFR-08) */}
+          {workspace.audits.length > 0 && (
+            <details className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4 text-xs">
+              <summary className="cursor-pointer font-bold text-[var(--agf-ink)]">
+                Log audit koreksi stok ({workspace.audits.length} entri)
+              </summary>
+              <ol className="mt-3 flex flex-col gap-2">
+                {workspace.audits.slice(0, 10).map((a) => (
+                  <li
+                    key={a.id}
+                    className="rounded-lg border border-[var(--agf-border)] bg-[var(--agf-canvas)] p-2.5"
+                  >
+                    <p className="font-bold text-[var(--agf-ink)]">
+                      {a.aksi} · {a.akunNama} ({a.peranAktif}) · Zona {a.zonaKode}
+                    </p>
+                    <p className="text-[var(--agf-ink-muted)]">
+                      Alasan: {a.alasan}
+                      {a.buktiRef ? ` · Bukti: ${a.buktiRef}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </details>
           )}
         </section>
       )}

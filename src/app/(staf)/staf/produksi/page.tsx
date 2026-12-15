@@ -699,6 +699,40 @@ function ProduksiContent() {
                   Batch selesai dan sudah diterima di Gudang Barang Jadi AGF.
                 </p>
               )}
+
+              {/* Riwayat Jejak Serah & Audit (NFR-08) */}
+              {selected.jejak.length > 0 && (
+                <div className="border-t border-[var(--agf-border)] pt-3">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--agf-ink-muted)]">
+                    Jejak serah batch ({selected.jejak.length})
+                  </h3>
+                  <ol className="flex max-h-56 flex-col gap-1.5 overflow-y-auto pr-1 text-xs">
+                    {[...selected.jejak].reverse().map((j) => (
+                      <li
+                        key={j.id}
+                        className="rounded-lg border border-[var(--agf-border)] bg-[var(--agf-canvas)] px-3 py-2"
+                      >
+                        <p className="font-bold text-[var(--agf-ink)]">
+                          {j.aksi === "buat_batch" ? "Batch dibuat" : AKSI_LABEL[j.aksi]}
+                          {j.qty !== null ? ` · ${j.qty} psg` : ""}
+                        </p>
+                        <p className="text-[var(--agf-ink-muted)]">
+                          {j.aktor} ({j.peranAktor}) ·{" "}
+                          {new Intl.DateTimeFormat("id-ID", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            timeZone: "Asia/Jakarta",
+                          }).format(new Date(j.waktu))}{" "}
+                          WIB
+                        </p>
+                        {j.catatan && <p className="mt-0.5 text-[var(--agf-ink)]">{j.catatan}</p>}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </aside>
           )}
         </div>
