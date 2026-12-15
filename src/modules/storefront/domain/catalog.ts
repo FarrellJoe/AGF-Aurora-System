@@ -485,7 +485,7 @@ export const OOTD_MOODS: readonly OotdMood[] = [
     bgTone: "#3b2421",
     accentTone: "#bd3628",
     lookbookSrc: "/images/editorial/ootd-akhir-pekan.webp",
-    lookbookAlt: "Referensi styling akhir pekan: kombinasi kaos kaki Navy Playground dan Plain Milk",
+    lookbookAlt: "Referensi styling akhir pekan: celana khaki, sneakers putih, dan kaos kaki navy motif kecil",
     rekomendasi: [
       { productId: "A08", alasan: "Untuk satu titik warna" },
       { productId: "A09", alasan: "Untuk tampilan lembut" },
