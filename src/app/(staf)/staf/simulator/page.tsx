@@ -83,6 +83,31 @@ export default function SimulatorKanalPage() {
     setFeedback(null);
 
     try {
+      // Validasi izin & batas toko uji di server terlebih dahulu
+      const gateRes = await fetch("/api/v1/staf/simulator", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kanal,
+          toko_kode: tokoKode.trim(),
+          skenario,
+          jumlah: Number(jumlah),
+          ...(seed.trim() ? { seed: Number(seed) } : {}),
+        }),
+      });
+      if (!gateRes.ok) {
+        const gateErr = (await gateRes.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        setFeedback({
+          ok: false,
+          message:
+            gateErr?.error?.message ??
+            "Simulator ditolak oleh server. Pastikan hanya menggunakan toko uji.",
+        });
+        return;
+      }
+
       if (isDemoMode) {
         const run = demoRunSimulator({
           kanal,

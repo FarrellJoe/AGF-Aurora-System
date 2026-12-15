@@ -109,6 +109,8 @@ export interface BatchProduksi {
   qtyDiterimaGudang: number | null;
   qrDicetakKali: number;
   versi: number;
+  dilepasOlehAccountId?: number | null;
+  diterimaOlehAccountId?: number | null;
   dibuatAt: string;
   diubahAt: string;
   jejak: JejakBatch[];
@@ -145,15 +147,23 @@ export interface AksiInput {
   expectedVersi?: number;
 }
 
-/** Peran yang boleh menjalankan tiap aksi. Owner selalu boleh (backup semua peran). */
+/**
+ * Peran yang boleh menjalankan tiap aksi (UC-08A/B/C, UC-35A, UC-09A–D).
+ * - Operator Rajut: buat_batch, kirim_obras
+ * - Finishing: terima_obras, terbitkan_qr, mulai_oven, lepas_ke_agf
+ * - QC: catat_qc
+ * - Gudang: terima_gudang
+ * - Owner: dapat meninjau/backup seluruh tahap
+ * - `produksi`: dipertahankan hanya untuk kompatibilitas tes legacy
+ */
 export const PERAN_AKSI: Record<AksiBatch | "buat_batch", readonly string[]> = {
-  buat_batch: ["owner", "produksi"],
-  kirim_obras: ["owner", "produksi"],
-  terima_obras: ["owner", "produksi"],
-  terbitkan_qr: ["owner", "produksi"],
-  mulai_oven: ["owner", "produksi"],
-  catat_qc: ["owner", "produksi"],
-  lepas_ke_agf: ["owner", "produksi"],
+  buat_batch: ["owner", "operator_rajut", "produksi"],
+  kirim_obras: ["owner", "operator_rajut", "produksi"],
+  terima_obras: ["owner", "finishing", "produksi"],
+  terbitkan_qr: ["owner", "finishing", "produksi"],
+  mulai_oven: ["owner", "finishing", "produksi"],
+  catat_qc: ["owner", "qc", "produksi"],
+  lepas_ke_agf: ["owner", "finishing", "produksi"],
   terima_gudang: ["owner", "warehouse"],
 };
 

@@ -70,3 +70,22 @@ Atas persetujuan pemilik proyek, tabel pendukung berikut ditambahkan agar seluru
      - Lokal: `npm run dev:store` (`http://localhost:3000`) dan `npm run dev:internal` (`http://localhost:3001`).
   2. **Isolasi Tema CSS**: Seluruh tampilan editorial Storefront (font `DM Sans`, `Barlow Condensed`, `Instrument Serif`, sudut `0px`, palet `#ffffff`/`#111111`/`#bd3628`) diisolasi di kelas `.sf-theme` pada `src/app/(storefront)/layout.tsx` agar tidak mengubah token `--agf-*` pada ruang kerja staf.
   3. **Domain `storefront`**: Modul murni `src/modules/storefront/domain/catalog.ts` didaftarkan pada `eslint.config.mjs` dan memuat 13 artikel katalog AGF (`A01`–`A13`), Paket 3/5 Casual, diskon grosir bertingkat MOQ 24 (kelipatan 12), dan kalkulator estimasi custom.
+
+## K-09 · Revisi Portal Staf: Beranda Berbasis Pekerjaan, Pemisahan Sesi Demo vs Live, dan Penegakan RBAC Server
+- **Acuan**: `Laporan_Analisis_AGF_Rapi.docx` (§7.1, §7.3, Bab 8, §10.6, §12.7).
+- **Keputusan**:
+  1. **Login Tunggal + Pengisian Otomatis Demo Terisolasi (`/staf/login`)**: Kartu pemilihan peran dihapus. Mode prototipe menampilkan label *"Mode demo • data uji"* dan dropdown *"Isi otomatis akun demo"* dengan kredensial sintetis (`@agf.test`) yang hanya mengisi form (tidak membuat sesi). Endpoint live (`POST /api/v1/auth/login`) secara eksplisit menolak email `@agf.test` (`403 FORBIDDEN_SCOPE`).
+  2. **Sesi Tertandatangani HttpOnly & Multi-Penugasan (`agf_staf_session`)**: Sesi staf memuat `accountId` tetap, `mode` (`demo` | `live`), `activeAssignmentId`, dan daftar `assignments` (peran + zona). Mengganti penugasan (`POST /api/v1/auth/switch-assignment`) hanya memilih dari penugasan aktif milik akun yang sama dan tidak pernah mengubah `accountId`.
+  3. **Aturan Bersama & Penegakan Server (`portal-rbac.ts` + `/api/v1/staf/*`)**:
+     - `StafShell` memakai satu sidebar desktop + bottom nav mobile dan hanya menampilkan menu yang berhak diakses peran aktif.
+     - `/staf/portal` menjadi beranda berbasis pekerjaan (Owner → *Antrean keputusan*, Finance → *Antrean rekonsiliasi*, Gudang → *Tugas hari ini*) dengan satu tindakan primer dan sisanya sekunder.
+     - HPP, margin, dan Recap P/L lengkap dihapus dari respons JSON & CSV server untuk semua peran selain `owner` (termasuk `finance`).
+     - Opname (`UC-11`, `UC-12A/B`): saldo buku tetap selama draft & menunggu; anti-self-approval menolak persetujuan dari `accountId` yang sama meski berganti peran (`403 SELF_APPROVAL_FORBIDDEN`); persetujuan berulang ditolak (`409 ALREADY_DECIDED`) agar mutasi ledger selalu tepat satu.
+     - Retur & Refund (`UC-19A–E`, `UC-20A–B`): memisahkan `statusFisik` dan `statusDana`; Finance hanya bisa memproses pembayaran jika `statusDana === "disetujui_owner"`.
+     - Sesi `live` tidak pernah disajikan data sintetis demo (`501 LIVE_MODULE_UNAVAILABLE` / status jujur belum terhubung).
+  4. **Gap & Keputusan yang Masih Perlu Validasi Owner**:
+     - Modul `Purchasing` (vendor, PO bahan baku, klaim retur pemasok), `PPC` (kapasitas mesin, jadwal/lembur), dan `System Admin` (backup/uji pemulihan) belum memiliki backend penuh — tidak disamakan dengan peran yang lebih luas.
+     - Integrasi PostgreSQL live untuk `inventory`, `production`, `finance`, dan `returns` (Tahap 13) belum aktif pada branch ini; seluruh alur baru terverifikasi pada repository sintetis server terisolasi.
+     - Pembagian penugasan orang nyata ke peran operasional (§7.1: usulan Kak Wimar, Mas Ilham, Mas Kiki) masih perlu konfirmasi Owner sebelum migrasi produksi.
+     - Pengukuran NFR-06 (target ≤2 menit opname satu batch di HP oleh petugas baru) belum diukur dengan responden manusia di lapangan.
+

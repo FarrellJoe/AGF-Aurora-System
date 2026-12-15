@@ -1,13 +1,51 @@
 export const PERAN_LIST = [
   "owner",
-  "sales_admin",
-  "fulfillment",
+  "finance",
+  "purchasing",
+  "ppc",
+  "operator_rajut",
+  "finishing",
+  "qc",
   "warehouse",
+  "sales_admin",
+  "customer_service",
+  "fulfillment",
+  "system_admin",
   "demo_tester",
   "produksi",
 ] as const;
 
 export type Peran = (typeof PERAN_LIST)[number];
+
+export const ZONA_LIST = ["AGF-JADI", "AUR-WIP", "AUR-BAHAN"] as const;
+export type ZonaKode = (typeof ZONA_LIST)[number];
+
+export const ZONA_LABEL: Record<ZonaKode, string> = {
+  "AGF-JADI": "Gudang Barang Jadi AGF",
+  "AUR-WIP": "WIP Produksi Aurora",
+  "AUR-BAHAN": "Gudang Bahan Baku Aurora",
+};
+
+export type SessionMode = "demo" | "live";
+
+export interface StaffAssignment {
+  id: string;
+  peran: Peran;
+  labelPeran: string;
+  zonaKode: ZonaKode | null;
+  zonaLabel: string | null;
+  tokoScope: number[] | null;
+  aktif: boolean;
+}
+
+export interface StaffSession {
+  accountId: number;
+  login: string;
+  nama: string;
+  mode: SessionMode;
+  activeAssignmentId: string;
+  assignments: StaffAssignment[];
+}
 
 export type StatusPengguna = "aktif" | "nonaktif" | "terkunci";
 

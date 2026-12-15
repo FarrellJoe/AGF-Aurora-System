@@ -3,13 +3,24 @@ export type ErrorCode =
   | "UNAUTHORIZED"
   | "FORBIDDEN_ROLE"
   | "FORBIDDEN_SCOPE"
+  | "SELF_APPROVAL_FORBIDDEN"
+  | "SEPARATION_OF_DUTY_VIOLATION"
+  | "REFUND_NOT_APPROVED"
   | "NOT_FOUND"
+  | "CONFLICT"
+  | "ALREADY_DECIDED"
   | "VERSION_CONFLICT"
   | "RUN_IN_PROGRESS"
   | "IDEMPOTENCY_MISMATCH"
   | "VALIDATION_FAILED"
   | "WRONG_CODE_TYPE"
   | "INVALID_TRANSITION"
+  | "INVALID_STAGE"
+  | "INVALID_QTY"
+  | "QTY_EXCEEDS_SOURCE"
+  | "QC_TOTAL_MISMATCH"
+  | "QR_BEFORE_RETURN"
+  | "LIVE_MODULE_UNAVAILABLE"
   | "RATE_LIMITED"
   | "INTERNAL_ERROR";
 
@@ -48,6 +59,8 @@ export const Errors = {
     new AppError(403, "FORBIDDEN_SCOPE", message),
   notFound: (message = "Data tidak ditemukan dalam cakupan Anda.") =>
     new AppError(404, "NOT_FOUND", message),
+  conflict: (message = "Konflik status data.") =>
+    new AppError(409, "CONFLICT", message),
   versionConflict: (expected: number, current: number) =>
     new AppError(
       409,

@@ -6,6 +6,7 @@ import {
   evaluateLoginRateLimit,
   LOGIN_WINDOW_MS,
 } from "../domain/policies";
+import { isDemoAccountEmail } from "../domain/portal-rbac";
 import type {
   AuditWriter,
   AuthRepository,
@@ -34,6 +35,11 @@ export class AuthService {
 
   async login(loginInput: string, sandi: string): Promise<LoginResult> {
     const login = loginInput.trim().toLowerCase();
+    if (isDemoAccountEmail(login)) {
+      throw Errors.forbiddenScope(
+        "Akun demo tidak diizinkan masuk ke sistem live.",
+      );
+    }
     const now = this.deps.clock.now();
     const windowStart = new Date(now.getTime() - LOGIN_WINDOW_MS);
 

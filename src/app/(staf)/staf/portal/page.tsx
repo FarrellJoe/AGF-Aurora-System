@@ -1,214 +1,206 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   ClipboardCheck,
-  Factory,
-  FlaskConical,
-  Lock,
-  ShoppingBag,
-  UserCheck,
-  Wallet,
+  Info,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  getActiveStaffProfile,
-  type ActiveStaffProfile,
-} from "@/shared/auth/role-session";
+  StafEmptyState,
+  StafErrorState,
+  StafLoadingState,
+} from "@/components/staf/staf-states";
+import type { PortalWorkspaceSummary } from "@/modules/auth-access/services/portal-summary-service";
+import { cn } from "@/shared/utils/cn";
 
 export default function StafPortalPage() {
-  const [profile, setProfile] = useState<ActiveStaffProfile | null>(null);
+  const [summary, setSummary] = useState<PortalWorkspaceSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setProfile(getActiveStaffProfile());
-    const onChange = () => setProfile(getActiveStaffProfile());
-    window.addEventListener("agf-profile-changed", onChange);
-    return () => window.removeEventListener("agf-profile-changed", onChange);
+  const loadWorkspace = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/staf/workspace", { cache: "no-store" });
+      const json = (await res.json().catch(() => null)) as {
+        summary?: PortalWorkspaceSummary;
+        error?: { message?: string };
+      } | null;
+
+      if (!res.ok || !json?.summary) {
+        setError(json?.error?.message ?? "Gagal memuat ringkasan tugas dari server.");
+        setSummary(null);
+        return;
+      }
+      setSummary(json.summary);
+    } catch {
+      setError("Tidak dapat terhubung ke server untuk memuat antrean tugas.");
+      setSummary(null);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const roles = profile?.peran ?? ["owner"];
-  const canOpenSimulator = roles.includes("owner") || roles.includes("demo_tester");
-  const canApproveOpname = roles.includes("owner");
-  const canConductOpname = roles.includes("owner") || roles.includes("warehouse");
-  const canRunProduction = roles.includes("owner") || roles.includes("produksi");
+  useEffect(() => {
+    void loadWorkspace();
+    const onSessionChange = () => {
+      void loadWorkspace();
+    };
+    window.addEventListener("agf-session-changed", onSessionChange);
+    return () => window.removeEventListener("agf-session-changed", onSessionChange);
+  }, [loadWorkspace]);
+
+  if (loading) {
+    return <StafLoadingState label="Memuat antrean kerja sesuai peran…" />;
+  }
+
+  if (error || !summary) {
+    return (
+      <StafErrorState
+        title="Gagal memuat beranda"
+        message={error ?? "Data beranda tidak tersedia."}
+        onRetry={() => void loadWorkspace()}
+      />
+    );
+  }
+
+  // Hitung item mana yang mendapatkan satu-satunya tombol primer di layar ini
+  const actionableTasks = summary.tasks.filter((t) => t.jumlah === null || t.jumlah > 0);
+  const primaryTaskId = actionableTasks[0]?.id ?? summary.tasks[0]?.id ?? null;
+  const allZeroConfirmed =
+    summary.dataTersedia &&
+    summary.tasks.length > 0 &&
+    summary.tasks.every((t) => t.jumlah === 0);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      {/* Header Portal */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm text-[var(--agf-ink-muted)]">Portal Sistem Internal AGF</p>
-          <h1 className="mt-1 text-2xl font-semibold text-[var(--agf-ink)]">
-            Selamat datang, {profile?.nama ?? "Tim AGF"}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--agf-ink-muted)]">
-            Peran aktif:{" "}
-            <strong className="text-[var(--agf-ink)]">
-              {profile?.jabatanLabel ?? "Owner"}
-            </strong>{" "}
-            — pilih sistem internal yang ingin Anda buka.
-          </p>
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      {/* Header Beranda Ringkas */}
+      <header className="flex flex-col gap-1.5 border-b border-[var(--agf-border)] pb-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex h-7 items-center rounded-full bg-[var(--agf-success-tint)] px-3 text-xs font-bold text-[var(--agf-ink)]">
+            {summary.labelPeran}
+          </span>
+          {summary.zonaKode && (
+            <span className="inline-flex h-7 items-center rounded-full border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-xs font-semibold text-[var(--agf-ink-muted)]">
+              Zona {summary.zonaKode}
+            </span>
+          )}
+          {summary.mode === "demo" && (
+            <span className="text-xs font-semibold text-[var(--agf-ink-muted)]">
+              Data sintetis • bukan data live
+            </span>
+          )}
         </div>
+        <h1 className="mt-1 text-2xl font-semibold text-[var(--agf-ink)] md:text-3xl">
+          {summary.headingBeranda}
+        </h1>
+      </header>
 
-        <Link
-          href="/staf/login"
-          className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-canvas)] px-4 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-border)]/60"
+      {/* Pemberitahuan jujur jika mode LIVE belum punya backend untuk modul terkait */}
+      {!summary.dataTersedia ? (
+        <section
+          role="status"
+          className="flex items-start gap-3 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-5"
         >
-          <UserCheck className="h-4 w-4" aria-hidden="true" />
-          <span>Ganti peran</span>
-        </Link>
-      </div>
-
-      {/* Modul Aktif */}
-      <section aria-label="Sistem internal aktif" className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {/* Modul 1: Omnichannel Pesanan */}
-        <article className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--agf-cta)] text-[var(--agf-ink)]">
-                <ShoppingBag className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <span className="inline-flex h-7 items-center rounded-full bg-[var(--agf-success-tint)] px-3 text-xs font-bold text-[var(--agf-ink)]">
-                Aktif · 3 Kanal
-              </span>
-            </div>
-            <h2 className="mt-4 text-xl font-semibold text-[var(--agf-ink)]">
-              Omnichannel Pesanan
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-[var(--agf-cta)]" aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-[var(--agf-ink)]">
+              Data antrean live belum terhubung
             </h2>
-            <p className="mt-1.5 text-sm text-[var(--agf-ink-muted)]">
-              Kelola pesanan Shopee, TikTok Shop, dan Tokopedia dalam satu daftar terpadu,
-              pemetaan SKU, atur pengiriman, scan QR resi, hingga lacak paket.
-            </p>
-          </div>
-          <Link
-            href="/staf/pesanan"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
-          >
-            <span>Buka Omnichannel Pesanan</span>
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        </article>
-
-        {/* Modul 2: Stok Opname & Gudang */}
-        <article className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--agf-success)] text-[var(--agf-ink)]">
-                <ClipboardCheck className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <span className="inline-flex h-7 items-center rounded-full bg-[var(--agf-cta-tint)] px-3 text-xs font-bold text-[var(--agf-ink)]">
-                {canApproveOpname
-                  ? "Akses Hitung & Approval"
-                  : canConductOpname
-                    ? "Akses Hitung Fisik"
-                    : "Mode Baca Stok"}
-              </span>
-            </div>
-            <h2 className="mt-4 text-xl font-semibold text-[var(--agf-ink)]">
-              Stok Opname &amp; Gudang
-            </h2>
-            <p className="mt-1.5 text-sm text-[var(--agf-ink-muted)]">
-              Pantau stok aman/menipis/selisih per SKU, jalankan sesi hitung fisik gudang,
-              deteksi selisih otomatis, dan ajukan persetujuan penyesuaian ke Owner.
-            </p>
-          </div>
-          <Link
-            href="/staf/stok-opname"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
-          >
-            <span>Buka Stok Opname</span>
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        </article>
-
-        {/* Modul 3: Produksi & Tracker QR Batch */}
-        <article className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--agf-accent)] text-white">
-                <Factory className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <span className="inline-flex h-7 items-center rounded-full bg-[var(--agf-accent-tint)] px-3 text-xs font-bold text-[var(--agf-ink)]">
-                {canRunProduction
-                  ? "Akses Produksi & QC"
-                  : canConductOpname
-                    ? "Konfirmasi Terima Gudang"
-                    : "Mode Telusuri"}
-              </span>
-            </div>
-            <h2 className="mt-4 text-xl font-semibold text-[var(--agf-ink)]">
-              Produksi &amp; Batch QR
-            </h2>
-            <p className="mt-1.5 text-sm text-[var(--agf-ink-muted)]">
-              Lacak batch rajut Aurora, serah obras/makloon, terbitkan QR batch sebelum oven,
-              catat QC, dan konfirmasi terima ke Kartu Stok AGF.
-            </p>
-          </div>
-          <Link
-            href="/staf/produksi"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
-          >
-            <span>Buka Produksi &amp; QR</span>
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        </article>
-
-        {/* Modul 4: Keuangan & Rekonsiliasi (Khusus Owner) */}
-        <article className="flex flex-col justify-between gap-5 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--agf-warning)] text-[var(--agf-ink)]">
-                <Wallet className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <span className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--agf-warning-tint)] px-3 text-xs font-bold text-[var(--agf-ink)]">
-                {!canApproveOpname && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-                {canApproveOpname ? "Akses Owner Aktif" : "Khusus Owner"}
-              </span>
-            </div>
-            <h2 className="mt-4 text-xl font-semibold text-[var(--agf-ink)]">
-              Keuangan &amp; Rekonsiliasi
-            </h2>
-            <p className="mt-1.5 text-sm text-[var(--agf-ink-muted)]">
-              Recap P/L basis akrual, pencocokan Dana Cair bulan ini vs pending bulan depan,
-              potongan marketplace, HPP, dan ekspor CSV.
-            </p>
-          </div>
-          <Link
-            href="/staf/keuangan"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--agf-cta)] px-6 text-base font-bold text-[var(--agf-ink)] transition-colors hover:bg-[var(--agf-cta-hover)] hover:text-white"
-          >
-            <span>Buka Keuangan &amp; P/L</span>
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        </article>
-      </section>
-
-      {/* Modul Pendukung */}
-      <section aria-label="Modul pendukung" className="grid grid-cols-1 gap-4">
-        <article className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-5">
-          <div>
-            <div className="flex items-center justify-between">
-              <FlaskConical className="h-5 w-5 text-[var(--agf-accent)]" aria-hidden="true" />
-              <span className="text-xs font-bold text-[var(--agf-ink-muted)]">
-                {canOpenSimulator ? "Tersedia" : "Khusus Owner / Tester"}
-              </span>
-            </div>
-            <h3 className="mt-3 text-base font-semibold text-[var(--agf-ink)]">
-              Simulator Kanal
-            </h3>
             <p className="mt-1 text-sm text-[var(--agf-ink-muted)]">
-              Jalankan 7 skenario uji marketplace dengan seed deterministik.
+              {summary.pesanData ??
+                "Antrean kerja akan tampil otomatis setelah modul dihubungkan ke database live."}
             </p>
           </div>
-          <Link
-            href="/staf/simulator"
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-[var(--agf-border)] px-4 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]"
-          >
-            Buka Simulator
-          </Link>
-        </article>
-      </section>
+        </section>
+      ) : summary.tasks.length === 0 || allZeroConfirmed ? (
+        <StafEmptyState
+          title="Tidak ada tugas yang menunggu saat ini"
+          description="Semua antrean pada cakupan penugasan aktif Anda sudah ditangani."
+        />
+      ) : (
+        /* Daftar Tugas Terurut Berdasarkan Urgensi & Kewenangan */
+        <section aria-label={summary.headingBeranda} className="flex flex-col gap-3">
+          {summary.tasks.map((task) => {
+            const isPrimary = task.id === primaryTaskId;
+            const hasPendingCount = task.jumlah !== null && task.jumlah > 0;
+            const isDoneZero = task.jumlah === 0;
+
+            return (
+              <article
+                key={task.id}
+                className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-5 sm:flex-row sm:items-center"
+              >
+                <div className="flex min-w-0 items-start gap-3.5">
+                  <span
+                    className={cn(
+                      "mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg",
+                      isDoneZero
+                        ? "bg-[var(--agf-success-tint)] text-[var(--agf-success)]"
+                        : task.urgensi === "tinggi"
+                          ? "bg-[var(--agf-warning-tint)] text-[var(--agf-warning)]"
+                          : "bg-[var(--agf-cta-tint)] text-[var(--agf-cta)]",
+                    )}
+                  >
+                    {isDoneZero ? (
+                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                    ) : task.urgensi === "tinggi" ? (
+                      <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
+                    )}
+                  </span>
+
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-[var(--agf-ink)]">
+                        {task.judul}
+                      </h2>
+                      {task.jumlah !== null && (
+                        <span
+                          className={cn(
+                            "inline-flex h-6 items-center rounded-full px-2.5 text-xs font-bold text-[var(--agf-ink)]",
+                            hasPendingCount
+                              ? "bg-[var(--agf-warning-tint)]"
+                              : "bg-[var(--agf-success-tint)]",
+                          )}
+                        >
+                          {task.jumlah} {task.satuan}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm text-[var(--agf-ink-muted)]">{task.masalah}</p>
+                  </div>
+                </div>
+
+                {/* Satu tindakan primer di layar; sisanya sekunder */}
+                <Link
+                  href={task.href}
+                  className={cn(
+                    "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-sm font-bold transition-colors sm:min-w-[180px]",
+                    isPrimary
+                      ? "bg-[var(--agf-cta)] text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white"
+                      : "border border-[var(--agf-border)] bg-[var(--agf-surface)] text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]",
+                  )}
+                >
+                  <span>{task.tindakanLabel}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      {/* Catatan Cakupan Peran */}
+      <footer className="rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 py-3 text-xs font-medium text-[var(--agf-ink-muted)]">
+        {summary.catatanCakupan}
+      </footer>
     </div>
   );
 }

@@ -1,10 +1,43 @@
 export type StockHealthStatus = "aman" | "menipis" | "selisih" | "minus";
 
+export type StockZonaKode = "AGF-JADI" | "AUR-WIP" | "AUR-BAHAN";
+
 export type OpnameSessionStatus =
   | "draft"
   | "menunggu_approval"
   | "disetujui"
   | "ditolak";
+
+export interface OpnameAuditLog {
+  id: string;
+  waktu: string;
+  akunId: number;
+  akunNama: string;
+  peranAktif: string;
+  zonaKode: StockZonaKode;
+  aksi: "buat_sesi" | "simpan_hitung" | "ajukan_koreksi" | "setujui_koreksi" | "tolak_koreksi";
+  alasan: string;
+  buktiRef: string | null;
+  nilaiSebelum: Record<string, unknown>;
+  nilaiSesudah: Record<string, unknown>;
+}
+
+export interface StockMutationEntry {
+  id: string;
+  sumberRef: string; // unik per sumber (mis. OPN-1:ITEM-7) untuk mencegah mutasi ganda
+  waktu: string;
+  zonaKode: StockZonaKode;
+  itemId: number;
+  sku: string;
+  jenis: "opname_adj" | "terima_batch" | "po_masuk" | "promosi" | "disposisi_retur";
+  delta: number;
+  saldoSebelum: number;
+  saldoSesudah: number;
+  akunId: number;
+  akunNama: string;
+  peranAktif: string;
+  alasan: string;
+}
 
 export type AgfSeries =
   | "ANKLE SERIES"
@@ -43,6 +76,7 @@ export interface StockItem {
   seri: AgfSeries;
   kategori: AgfCategory;
   vendor: string;
+  zonaKode?: StockZonaKode;
   lokasiRak: string;
   hpp: number;
   hargaNormal: number;
@@ -83,6 +117,14 @@ export interface PromosiRecord {
   total: number;
 }
 
+export interface OpnameLineRevision {
+  waktu: string;
+  akunNama: string;
+  fisikSebelum: number;
+  fisikSesudah: number;
+  alasan: string;
+}
+
 export interface OpnameLine {
   itemId: number;
   sku: string;
@@ -90,24 +132,39 @@ export interface OpnameLine {
   seri: AgfSeries;
   kategori: AgfCategory;
   lokasiRak: string;
+  kodeBatch?: string | null;
   hpp: number;
   stokSistem: number;
   stokFisik: number;
   selisih: number;
   catatan: string;
+  versi?: number;
+  riwayatRevisi?: OpnameLineRevision[];
 }
 
 export interface OpnameSession {
   id: number;
   kodeSesi: string;
   periode: string;
+  zonaKode?: StockZonaKode;
   lokasi: string;
   dibuatOleh: string;
+  dibuatOlehAccountId?: number;
   dibuatPada: string;
   status: OpnameSessionStatus;
+  diajukanOlehAccountId?: number | null;
+  diajukanOlehNama?: string | null;
+  diajukanOlehPeran?: string | null;
+  diajukanPada?: string | null;
+  alasanPengajuan?: string | null;
+  buktiRef?: string | null;
   catatanApproval: string | null;
   diputuskanOleh: string | null;
+  diputuskanOlehAccountId?: number | null;
+  diputuskanOlehPeran?: string | null;
   diputuskanPada: string | null;
+  mutasiDibukukan?: boolean;
+  mutasiLedgerIds?: string[];
   lines: OpnameLine[];
 }
 

@@ -1,6 +1,13 @@
 "use client";
 
-import type { Peran } from "@/modules/auth-access/domain/types";
+import { useCallback, useEffect, useState } from "react";
+import { getActiveAssignment } from "@/modules/auth-access/domain/portal-rbac";
+import type {
+  Peran,
+  StaffAssignment,
+  StaffSession,
+  ZonaKode,
+} from "@/modules/auth-access/domain/types";
 
 export interface ActiveStaffProfile {
   id: number;
@@ -8,85 +15,171 @@ export interface ActiveStaffProfile {
   nama: string;
   jabatanLabel: string;
   peran: Peran[];
-  deskripsiAkses: string;
+  activePeran: Peran;
+  zonaKode: ZonaKode | null;
+  zonaLabel: string | null;
   mode: "demo" | "live";
+  assignments: StaffAssignment[];
+  activeAssignmentId: string;
 }
 
-export const DEMO_ROLE_PROFILES: readonly ActiveStaffProfile[] = [
-  {
-    id: 1,
-    login: "wimar@agf.id",
-    nama: "Kak Wimar",
-    jabatanLabel: "Owner",
-    peran: ["owner"],
-    deskripsiAkses:
-      "Akses penuh ke Omnichannel Pesanan, Stok Opname (termasuk Approval Selisih), Simulator, dan Pengaturan.",
-    mode: "demo",
-  },
-  {
-    id: 2,
-    login: "ilham@agf.id",
-    nama: "Mas Ilham",
-    jabatanLabel: "Sales Admin & Fulfillment",
-    peran: ["sales_admin", "fulfillment"],
-    deskripsiAkses:
-      "Kelola pesanan 3 kanal, pemetaan SKU, atur pengiriman, scan QR resi, packing, dan pickup kurir.",
-    mode: "demo",
-  },
-  {
-    id: 4,
-    login: "gudang@agf.id",
-    nama: "Tim Gudang",
-    jabatanLabel: "Warehouse Staff",
-    peran: ["warehouse"],
-    deskripsiAkses:
-      "Jalankan sesi Stok Opname fisik, catat selisih, ajukan approval ke Owner, konfirmasi terima batch dari Aurora, dan pantau pesanan (read-only).",
-    mode: "demo",
-  },
-  {
-    id: 5,
-    login: "produksi@aurora.id",
-    nama: "Tim Produksi Aurora",
-    jabatanLabel: "Rajut, Finishing & QC",
-    peran: ["produksi"],
-    deskripsiAkses:
-      "Buat batch rajut, catat serah obras/makloon, terbitkan QR batch sebelum oven, catat hasil QC, dan lepas barang baik ke Gudang AGF.",
-    mode: "demo",
-  },
-  {
-    id: 3,
-    login: "tester@agf.id",
-    nama: "Demo Tester",
-    jabatanLabel: "Penguji Simulator",
-    peran: ["demo_tester"],
-    deskripsiAkses:
-      "Jalankan 7 skenario simulator kanal (Shopee, TikTok, Tokopedia) pada toko uji tanpa menyentuh data produksi.",
-    mode: "demo",
-  },
-] as const;
+const LAST_ASSIGNMENT_STORAGE_KEY = "agf_last_assignment_by_account_v1";
 
-const PROFILE_KEY = "agf_active_profile_v1";
+export function toActiveStaffProfile(session: StaffSession): ActiveStaffProfile {
+  const active = getActiveAssignment(session);
+  const activePeran = active?.peran ?? session.assignments[0]?.peran ?? "warehouse";
+  return {
+    id: session.accountId,
+    login: session.login,
+    nama: session.nama,
+    jabatanLabel: active?.labelPeran ?? activePeran,
+    peran: [activePeran],
+    activePeran,
+    zonaKode: active?.zonaKode ?? null,
+    zonaLabel: active?.zonaLabel ?? null,
+    mode: session.mode,
+    assignments: session.assignments,
+    activeAssignmentId: session.activeAssignmentId,
+  };
+}
 
-export function getActiveStaffProfile(): ActiveStaffProfile {
-  if (typeof window === "undefined") return DEMO_ROLE_PROFILES[0]!;
+export function getSavedAssignmentIdForAccount(login: string): string | null {
+  if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(PROFILE_KEY);
-    if (!raw) return DEMO_ROLE_PROFILES[0]!;
-    return JSON.parse(raw) as ActiveStaffProfile;
+    const raw = window.localStorage.getItem(LAST_ASSIGNMENT_STORAGE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, string>;
+    return map[login.trim().toLowerCase()] ?? null;
   } catch {
-    return DEMO_ROLE_PROFILES[0]!;
+    return null;
   }
 }
 
-export function setActiveStaffProfile(profile: ActiveStaffProfile): void {
+export function saveAssignmentIdForAccount(login: string, assignmentId: string): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-  window.dispatchEvent(new Event("agf-profile-changed"));
+  try {
+    const raw = window.localStorage.getItem(LAST_ASSIGNMENT_STORAGE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    map[login.trim().toLowerCase()] = assignmentId;
+    window.localStorage.setItem(LAST_ASSIGNMENT_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // abaikan storage penuh
+  }
 }
 
-export function clearActiveStaffProfile(): void {
+export function notifyStaffSessionChanged(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(PROFILE_KEY);
-  window.sessionStorage.removeItem("agf_access_token");
-  window.dispatchEvent(new Event("agf-profile-changed"));
+  window.dispatchEvent(new Event("agf-session-changed"));
+}
+
+export interface UseStaffSessionResult {
+  session: StaffSession | null;
+  profile: ActiveStaffProfile | null;
+  demoModeEnabled: boolean;
+  loading: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
+  switchAssignment: (assignmentId: string) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
+}
+
+/**
+ * Hook otoritatif klien yang membaca sesi staf dari server (`GET /api/v1/auth/session`).
+ * Tidak pernah membuat sesi palsu atau fallback ke peran Owner dari localStorage.
+ */
+export function useStaffSession(): UseStaffSessionResult {
+  const [session, setSession] = useState<StaffSession | null>(null);
+  const [demoModeEnabled, setDemoModeEnabled] = useState<boolean>(
+    (process.env.NEXT_PUBLIC_DEMO_MODE ?? "true").toLowerCase() !== "false",
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/auth/session", { cache: "no-store" });
+      const json = (await res.json().catch(() => null)) as {
+        authenticated?: boolean;
+        session?: StaffSession | null;
+        demoModeEnabled?: boolean;
+      } | null;
+      if (typeof json?.demoModeEnabled === "boolean") {
+        setDemoModeEnabled(json.demoModeEnabled);
+      }
+      if (res.ok && json?.authenticated && json.session) {
+        setSession(json.session);
+      } else {
+        setSession(null);
+      }
+    } catch {
+      setError("Gagal memeriksa sesi aktif ke server.");
+      setSession(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const handler = () => {
+      void refresh();
+    };
+    window.addEventListener("agf-session-changed", handler);
+    return () => window.removeEventListener("agf-session-changed", handler);
+  }, [refresh]);
+
+  const switchAssignment = useCallback(
+    async (assignmentId: string): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const res = await fetch("/api/v1/auth/switch-assignment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ assignmentId }),
+        });
+        const json = (await res.json().catch(() => null)) as {
+          session?: StaffSession;
+          error?: { message?: string };
+        } | null;
+        if (!res.ok || !json?.session) {
+          return {
+            ok: false,
+            error: json?.error?.message ?? "Gagal mengganti penugasan aktif.",
+          };
+        }
+        saveAssignmentIdForAccount(json.session.login, json.session.activeAssignmentId);
+        setSession(json.session);
+        notifyStaffSessionChanged();
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Gagal terhubung ke server untuk mengganti peran." };
+      }
+    },
+    [],
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+    } catch {
+      // tetap bersihkan state lokal
+    }
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem("agf_access_token");
+    }
+    setSession(null);
+    notifyStaffSessionChanged();
+  }, []);
+
+  return {
+    session,
+    profile: session ? toActiveStaffProfile(session) : null,
+    demoModeEnabled,
+    loading,
+    error,
+    refresh,
+    switchAssignment,
+    logout,
+  };
 }

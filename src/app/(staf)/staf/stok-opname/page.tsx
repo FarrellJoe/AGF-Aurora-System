@@ -1,1321 +1,1051 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
   CheckCircle2,
   ClipboardCheck,
-  Factory,
-  Gift,
-  Package,
   Plus,
   RotateCcw,
   Search,
+  Send,
+  ShieldAlert,
   ShieldCheck,
   XCircle,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  canApproveOpname,
-  canConductOpname,
-  computeNilaiPersediaan,
-  computeOpnameSummary,
+  StafEmptyState,
+  StafErrorState,
+  StafForbiddenState,
+  StafLoadingState,
+} from "@/components/staf/staf-states";
+import {
   computeTotalKeluar,
   evaluateStockHealth,
   type AgfSeries,
   type StockHealthStatus,
+  type StockZonaKode,
 } from "@/modules/inventory/domain/stock-opname";
-import {
-  getActiveStaffProfile,
-  type ActiveStaffProfile,
-} from "@/shared/auth/role-session";
-import {
-  opnameCreateSession,
-  opnameDecideApproval,
-  opnameGetSnapshot,
-  opnameRecordPoMasuk,
-  opnameRecordPromosi,
-  opnameReset,
-  opnameSubmitForApproval,
-  opnameUpdateLineCount,
-  type OpnameState,
-} from "@/shared/demo/opname-store";
+import type { InventoryWorkspaceDto } from "@/modules/inventory/services/demo-inventory-service";
+import { useStaffSession } from "@/shared/auth/role-session";
+import { cn } from "@/shared/utils/cn";
 
-type ActiveTab = "kartu" | "po" | "sesi" | "approval";
+type ActiveTab = "kartu" | "sesi" | "approval" | "po";
 
-const SERIES_OPTIONS: Array<{ value: "semua" | AgfSeries; label: string }> = [
-  { value: "semua", label: "Semua Seri" },
-  { value: "ANKLE SERIES", label: "Ankle Series" },
-  { value: "ANKLE PLAIN SERIES", label: "Ankle Plain" },
-  { value: "CASUAL PLAIN SERIES", label: "Casual Plain & True" },
-  { value: "CASUAL SERIES", label: "Casual Series" },
-  { value: "MONOCHROME SERIES", label: "Monochrome" },
-  { value: "WUDHU SERIES", label: "Wudhu Series" },
-  { value: "TAWAS", label: "Tawas 60/100ml" },
-];
-
-const HEALTH_BADGE: Record<
-  StockHealthStatus,
-  { label: string; bg: string; fg: string; border: string }
-> = {
-  aman: {
-    label: "Stok Aman",
-    bg: "var(--agf-success-tint)",
-    fg: "var(--agf-ink)",
-    border: "var(--agf-success)",
-  },
-  menipis: {
-    label: "Stok Menipis",
-    bg: "var(--agf-warning-tint)",
-    fg: "var(--agf-ink)",
-    border: "var(--agf-warning)",
-  },
-  selisih: {
-    label: "Ada Adj.",
-    bg: "var(--agf-accent-tint)",
-    fg: "var(--agf-ink)",
-    border: "var(--agf-accent)",
-  },
-  minus: {
-    label: "Stok Minus",
-    bg: "var(--agf-error-tint)",
-    fg: "var(--agf-ink)",
-    border: "var(--agf-error)",
-  },
+const HEALTH_LABEL: Record<StockHealthStatus, { label: string; bg: string; border: string }> = {
+  aman: { label: "Aman", bg: "var(--agf-success-tint)", border: "var(--agf-success)" },
+  menipis: { label: "Menipis", bg: "var(--agf-warning-tint)", border: "var(--agf-warning)" },
+  selisih: { label: "Ada Adj.", bg: "var(--agf-accent-tint)", border: "var(--agf-accent)" },
+  minus: { label: "Minus", bg: "var(--agf-error-tint)", border: "var(--agf-error)" },
 };
 
-function formatRupiah(value: number): string {
+function formatRp(n: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     maximumFractionDigits: 0,
-  }).format(value);
+  }).format(n);
 }
 
-export default function StokOpnamePage() {
-  const [profile, setProfile] = useState<ActiveStaffProfile>(() => getActiveStaffProfile());
-  const [state, setState] = useState<OpnameState>(() => opnameGetSnapshot());
-  const [tab, setTab] = useState<ActiveTab>("kartu");
+function StokOpnameContent() {
+  const searchParams = useSearchParams();
+  const { session } = useStaffSession();
+
+  const initialTab = ((): ActiveTab => {
+    const t = searchParams.get("tab");
+    if (t === "sesi" || t === "approval" || t === "po" || t === "kartu") return t;
+    return "kartu";
+  })();
+
+  const [tab, setTab] = useState<ActiveTab>(initialTab);
+  const [workspace, setWorkspace] = useState<InventoryWorkspaceDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [forbidden, setForbidden] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const [selectedZona, setSelectedZona] = useState<StockZonaKode | "semua">("semua");
   const [search, setSearch] = useState("");
-  const [seriFilter, setSeriFilter] = useState<"semua" | AgfSeries>("semua");
-  const [healthFilter, setHealthFilter] = useState<"semua" | StockHealthStatus>("semua");
+  const [lineSearch, setLineSearch] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
-  const [newLocation, setNewLocation] = useState("Gudang Utama AGF — Rak A–F");
-  const [newSessionSeri, setNewSessionSeri] = useState<"semua" | AgfSeries>("semua");
-  const [approvalNotes, setApprovalNotes] = useState<Record<number, string>>({});
-  const [toast, setToast] = useState<string | null>(null);
 
-  // Form PO Masuk (Produksi Aurora)
-  const [poItemId, setPoItemId] = useState<number>(1);
-  const [poQty, setPoQty] = useState<number>(24);
-  const [poVendor, setPoVendor] = useState<string>("Aurora");
-  const [poCatatan, setPoCatatan] = useState<string>("oven aurora batch baru");
+  // Input hitung per baris (itemId -> string)
+  const [draftCounts, setDraftCounts] = useState<Record<number, number>>({});
+  const [draftNotes, setDraftNotes] = useState<Record<number, string>>({});
 
-  // Form Promosi / Sample
-  const [promoItemId, setPromoItemId] = useState<number>(16);
-  const [promoQty, setPromoQty] = useState<number>(1);
-  const [promoDeskripsi, setPromoDeskripsi] = useState<string>("sample konten / endorsement");
+  // Form pengajuan koreksi (UC-12A)
+  const [submitAlasan, setSubmitAlasan] = useState("");
+  const [submitBukti, setSubmitBukti] = useState("");
+
+  // Form keputusan Owner (UC-12B)
+  const [decisionAlasan, setDecisionAlasan] = useState<Record<number, string>>({});
+
+  // Form sesi baru
+  const [newLokasi, setNewLokasi] = useState("");
+  const [newSeri, setNewSeri] = useState<"semua" | AgfSeries>("semua");
 
   useEffect(() => {
-    const sync = () => setProfile(getActiveStaffProfile());
-    window.addEventListener("agf-profile-changed", sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener("agf-profile-changed", sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 4000);
-  };
-
-  const canCount = canConductOpname(profile.peran);
-  const canApprove = canApproveOpname(profile.peran);
-  const isOwner = profile.peran.includes("owner");
-
-  const kpis = useMemo(() => {
-    let totalPasang = 0;
-    let nilaiHpp = 0;
-    let stokAman = 0;
-    let perluPerhatian = 0;
-    for (const item of state.items) {
-      totalPasang += item.stokSistem;
-      nilaiHpp += computeNilaiPersediaan(item);
-      const h = evaluateStockHealth(item);
-      if (h === "aman") stokAman += 1;
-      else perluPerhatian += 1;
+    const t = searchParams.get("tab");
+    if (t === "sesi" || t === "approval" || t === "po" || t === "kartu") {
+      setTab(t);
     }
-    const pendingApprovals = state.sessions.filter(
-      (s) => s.status === "menunggu_approval",
-    ).length;
-    return {
-      totalArtikel: state.items.length,
-      totalPasang,
-      nilaiHpp,
-      stokAman,
-      perluPerhatian,
-      pendingApprovals,
-    };
-  }, [state]);
+  }, [searchParams]);
 
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return state.items.filter((item) => {
-      const h = evaluateStockHealth(item);
-      if (seriFilter !== "semua" && item.seri !== seriFilter) return false;
-      if (healthFilter !== "semua" && h !== healthFilter) return false;
-      if (!q) return true;
-      return (
-        item.sku.toLowerCase().includes(q) ||
-        item.nama.toLowerCase().includes(q) ||
-        item.kategori.toLowerCase().includes(q) ||
-        item.lokasiRak.toLowerCase().includes(q)
-      );
-    });
-  }, [state.items, search, seriFilter, healthFilter]);
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setForbidden(null);
+    try {
+      const qs = selectedZona !== "semua" ? `?zona=${encodeURIComponent(selectedZona)}` : "";
+      const res = await fetch(`/api/v1/staf/inventory${qs}`, { cache: "no-store" });
+      const json = (await res.json().catch(() => null)) as
+        | InventoryWorkspaceDto
+        | { error?: { code?: string; message?: string } }
+        | null;
+
+      if (res.status === 403) {
+        setForbidden(
+          (json && "error" in json ? json.error?.message : null) ??
+            "Anda tidak berhak membuka data stok ini.",
+        );
+        setWorkspace(null);
+        return;
+      }
+      if (!res.ok || !json || "error" in json) {
+        setError(
+          (json && "error" in json ? json.error?.message : null) ??
+            "Gagal memuat data stok dari server.",
+        );
+        setWorkspace(null);
+        return;
+      }
+      setWorkspace(json as InventoryWorkspaceDto);
+    } catch {
+      setError("Gagal terhubung ke server untuk memuat data stok.");
+      setWorkspace(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedZona]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const activeSession = useMemo(() => {
+    if (!workspace) return null;
     if (activeSessionId !== null) {
-      return state.sessions.find((s) => s.id === activeSessionId) ?? null;
+      return workspace.sessions.find((s) => s.id === activeSessionId) ?? null;
     }
-    return state.sessions.find((s) => s.status === "draft") ?? state.sessions[0] ?? null;
-  }, [state.sessions, activeSessionId]);
+    return workspace.sessions.find((s) => s.status === "draft") ?? workspace.sessions[0] ?? null;
+  }, [workspace, activeSessionId]);
 
-  const handleCreateSession = () => {
-    if (!canCount) {
-      showToast("Hanya Warehouse Staff atau Owner yang dapat memulai sesi stok opname.");
-      return;
+  useEffect(() => {
+    if (!activeSession) return;
+    const nextCounts: Record<number, number> = {};
+    const nextNotes: Record<number, string> = {};
+    for (const l of activeSession.lines) {
+      nextCounts[l.itemId] = l.stokFisik;
+      nextNotes[l.itemId] = l.catatan;
     }
-    const res = opnameCreateSession({
-      lokasi: newLocation,
-      dibuatOleh: profile.nama,
-      seriFilter: newSessionSeri,
+    setDraftCounts(nextCounts);
+    setDraftNotes(nextNotes);
+  }, [activeSession?.id, activeSession?.lines]);
+
+  const filteredItems = useMemo(() => {
+    if (!workspace) return [];
+    const q = search.trim().toLowerCase();
+    return workspace.items.filter((i) => {
+      if (!q) return true;
+      return (
+        i.sku.toLowerCase().includes(q) ||
+        i.nama.toLowerCase().includes(q) ||
+        i.lokasiRak.toLowerCase().includes(q)
+      );
     });
-    setState(res.state);
-    setActiveSessionId(res.sessionId);
-    setTab("sesi");
-    showToast("Sesi hitung fisik baru dibuat. Masukkan angka stok fisik lalu ajukan ke Owner.");
-  };
+  }, [workspace, search]);
 
-  const handleUpdateLine = (sessionId: number, itemId: number, stokFisik: number, catatan: string) => {
-    setState(opnameUpdateLineCount(sessionId, itemId, stokFisik, catatan));
-  };
+  const filteredSessionLines = useMemo(() => {
+    if (!activeSession) return [];
+    const q = lineSearch.trim().toLowerCase();
+    return activeSession.lines.filter((l) => {
+      if (!q) return true;
+      return (
+        l.sku.toLowerCase().includes(q) ||
+        l.nama.toLowerCase().includes(q) ||
+        l.lokasiRak.toLowerCase().includes(q) ||
+        (l.kodeBatch ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [activeSession, lineSearch]);
 
-  const handleSubmitApproval = (sessionId: number) => {
-    setState(opnameSubmitForApproval(sessionId));
-    setTab("approval");
-    showToast("Sesi opname diajukan ke Owner untuk persetujuan penyesuaian (Adj.).");
-  };
+  async function postAction(payload: Record<string, unknown>, successMessage: string) {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/v1/staf/inventory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        workspace?: InventoryWorkspaceDto;
+        sessionId?: number;
+        error?: { message?: string };
+      } | null;
 
-  const handleDecide = (sessionId: number, decision: "disetujui" | "ditolak") => {
-    if (!canApprove) {
-      showToast("Hanya peran Owner yang dapat menyetujui atau menolak penyesuaian stok.");
-      return;
+      if (!res.ok || !json?.workspace) {
+        setFeedback({
+          ok: false,
+          text: json?.error?.message ?? "Tindakan ditolak oleh server.",
+        });
+        return null;
+      }
+      setWorkspace(json.workspace);
+      setFeedback({ ok: true, text: successMessage });
+      return json;
+    } catch {
+      setFeedback({ ok: false, text: "Koneksi ke server terputus." });
+      return null;
+    } finally {
+      setBusy(false);
     }
-    const catatan = approvalNotes[sessionId] ?? "";
-    setState(
-      opnameDecideApproval({
-        sessionId,
-        decision,
-        actorName: profile.nama,
-        catatan,
-      }),
+  }
+
+  async function handleCreateSession() {
+    const res = await postAction(
+      {
+        action: "create_session",
+        zonaKode:
+          selectedZona !== "semua"
+            ? selectedZona
+            : workspace?.activeZona ?? workspace?.allowedZones[0] ?? "AGF-JADI",
+        lokasi: newLokasi || undefined,
+        seriFilter: newSeri,
+      },
+      "Sesi hitung fisik baru dibuat. Saldo buku tetap sampai pengajuan disetujui Owner.",
     );
-    showToast(
+    if (res?.sessionId) {
+      setActiveSessionId(res.sessionId);
+      setTab("sesi");
+    }
+  }
+
+  async function handleSaveLine(itemId: number, expectedVersi: number) {
+    if (!activeSession) return;
+    await postAction(
+      {
+        action: "update_line",
+        sessionId: activeSession.id,
+        itemId,
+        stokFisik: draftCounts[itemId] ?? 0,
+        catatan: draftNotes[itemId] ?? "",
+        expectedVersi,
+      },
+      "Hitungan fisik tersimpan. Saldo buku belum berubah.",
+    );
+  }
+
+  async function handleSubmitSession() {
+    if (!activeSession) return;
+    const res = await postAction(
+      {
+        action: "submit_session",
+        sessionId: activeSession.id,
+        alasanPengajuan: submitAlasan,
+        buktiRef: submitBukti,
+      },
+      `Sesi ${activeSession.kodeSesi} diajukan ke Owner. Saldo buku tetap selama menunggu.`,
+    );
+    if (res) {
+      setSubmitAlasan("");
+      setSubmitBukti("");
+      setTab("approval");
+    }
+  }
+
+  async function handleDecide(sessionId: number, decision: "disetujui" | "ditolak") {
+    const alasan = decisionAlasan[sessionId] ?? "";
+    await postAction(
+      { action: "decide_session", sessionId, decision, alasan },
       decision === "disetujui"
-        ? "Penyesuaian stok disetujui. Kolom Adj. dan Stok Akhir pada Kartu Stok diperbarui."
-        : "Sesi opname ditolak. Stok sistem tidak berubah.",
+        ? "Koreksi disetujui. Tepat satu mutasi penyesuaian dibukukan ke Kartu Stok."
+        : "Pengajuan koreksi ditolak. Saldo buku tetap tidak berubah.",
     );
-  };
+  }
 
-  const handleRecordPo = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canCount) {
-      showToast("Hanya Tim Gudang atau Owner yang dapat mencatat PO masuk.");
-      return;
-    }
-    const next = opnameRecordPoMasuk({
-      itemId: poItemId,
-      qty: poQty,
-      vendor: poVendor,
-      catatan: poCatatan,
-    });
-    setState(next);
-    const item = next.items.find((i) => i.id === poItemId);
-    showToast(
-      `PO masuk +${poQty} pasang untuk ${item?.nama ?? "artikel"} tercatat. Kolom Masuk & Stok Akhir otomatis bertambah.`,
+  if (loading) return <StafLoadingState label="Memuat data stok dan opname…" />;
+  if (forbidden) return <StafForbiddenState message={forbidden} />;
+  if (error || !workspace) {
+    return (
+      <StafErrorState
+        message={error ?? "Data stok tidak tersedia."}
+        onRetry={() => void loadData()}
+      />
     );
-  };
+  }
 
-  const handleRecordPromosi = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canCount) {
-      showToast("Hanya Tim Gudang atau Owner yang dapat mencatat keluar promosi.");
-      return;
-    }
-    const next = opnameRecordPromosi({
-      itemId: promoItemId,
-      qty: promoQty,
-      deskripsi: promoDeskripsi,
-    });
-    setState(next);
-    const item = next.items.find((i) => i.id === promoItemId);
-    showToast(
-      `Keluar promosi -${promoQty} pasang (${item?.nama ?? "artikel"}) tercatat. Stok Akhir otomatis berkurang.`,
-    );
-  };
-
-  const handleReset = () => {
-    setState(opnameReset());
-    setActiveSessionId(null);
-    showToast("Data Kartu Stok, PO Aurora, Promosi, dan Opname dikembalikan ke baseline AS-IS.");
-  };
+  const pendingSessions = workspace.sessions.filter((s) => s.status === "menunggu_approval");
+  const totalUnit = workspace.items.reduce((sum, i) => sum + i.stokSistem, 0);
+  const totalNilaiHpp = workspace.canViewHpp
+    ? workspace.items.reduce((sum, i) => sum + Math.max(0, i.stokSistem) * (i.hpp ?? 0), 0)
+    : null;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      {/* Header Modul */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-            style={{
-              backgroundColor: "#ECFDF5",
-              color: "#047857",
-              border: "1px solid #A7F3D0",
-            }}
-          >
-            Selaras Google Sheets AS-IS AGF · Kartu Stok + PO Aurora + Opname
-          </span>
-          <h1
-            className="mt-2 text-2xl font-semibold md:text-3xl"
-            style={{ fontFamily: "var(--font-heading)", color: "var(--agf-ink)" }}
-          >
-            Kartu Stok, PO Produksi &amp; Stok Opname
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Rumus otomatis AS-IS: <strong className="text-slate-900">Stok Akhir = Awal + Masuk (PO) − Keluar (5 kanal) + Adj.</strong>{" "}
-            · Peran aktif: <strong className="text-slate-900">{profile.jabatanLabel}</strong> ({profile.nama}).
+          <h1 className="text-2xl font-semibold text-[var(--agf-ink)]">Stok &amp; Opname</h1>
+          <p className="mt-1 text-sm text-[var(--agf-ink-muted)]">
+            Zona dapat diakses: <strong>{workspace.allowedZones.join(", ")}</strong>
+            {!workspace.canViewHpp && " · Data HPP disembunyikan sesuai hak akses"}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {workspace.canCount && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleCreateSession()}
+              className="inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--agf-cta)] px-5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Mulai sesi opname
+            </button>
+          )}
           <button
             type="button"
-            onClick={handleReset}
-            className="inline-flex h-12 items-center gap-2 rounded-lg border px-4 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50"
-            style={{ borderColor: "var(--agf-border)", backgroundColor: "var(--agf-surface)" }}
+            disabled={busy}
+            onClick={() =>
+              void postAction(
+                { action: "reset_demo" },
+                "Data uji stok & opname dikembalikan ke baseline.",
+              )
+            }
+            className="inline-flex h-12 items-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)] disabled:opacity-50"
           >
-            <RotateCcw className="h-4 w-4" />
-            Reset Data AS-IS
-          </button>
-          <button
-            type="button"
-            onClick={handleCreateSession}
-            disabled={!canCount}
-            className="inline-flex h-12 items-center gap-2 rounded-lg px-5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ backgroundColor: "var(--agf-cta)", color: "var(--agf-ink)" }}
-          >
-            <Plus className="h-4 w-4" />
-            Mulai Sesi Opname
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Reset uji
           </button>
         </div>
       </div>
 
-      {toast && (
+      {/* Feedback Banner */}
+      {feedback && (
         <div
-          role="status"
-          className="rounded-lg border px-4 py-3 text-sm font-semibold"
-          style={{
-            backgroundColor: "var(--agf-cta-tint)",
-            borderColor: "var(--agf-cta)",
-            color: "var(--agf-ink)",
-          }}
+          role={feedback.ok ? "status" : "alert"}
+          className={cn(
+            "flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold text-[var(--agf-ink)]",
+            feedback.ok
+              ? "border-[var(--agf-success)] bg-[var(--agf-success-tint)]"
+              : "border-[var(--agf-error)] bg-[var(--agf-error-tint)]",
+          )}
         >
-          {toast}
+          {feedback.ok ? (
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--agf-success)]" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[var(--agf-error)]" aria-hidden="true" />
+          )}
+          <span>{feedback.text}</span>
         </div>
       )}
 
-      {/* KPI Cards */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div
-          className="rounded-xl border p-5"
-          style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Total Stok Gudang
-            </span>
-            <Package className="h-5 w-5 text-sky-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold" style={{ color: "var(--agf-ink)" }}>
-            {kpis.totalPasang}
-            <span className="ml-1.5 text-sm font-normal text-slate-500">psg/unit</span>
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Dari {kpis.totalArtikel} artikel aktif (8 seri)
+      {/* Ringkasan KPI Ringkas */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--agf-ink-muted)]">Total unit</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--agf-ink)]">{totalUnit}</p>
+        </div>
+        <div className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--agf-ink-muted)]">SKU di zona</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--agf-ink)]">
+            {workspace.items.length}
           </p>
         </div>
-
-        <div
-          className="rounded-xl border p-5"
-          style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {isOwner ? "Nilai Persediaan (HPP)" : "Artikel Stok Aman"}
-            </span>
-            <CheckCircle2 className="h-5 w-5" style={{ color: "var(--agf-success)" }} />
-          </div>
-          {isOwner ? (
-            <>
-              <p className="mt-2 text-2xl font-bold" style={{ color: "var(--agf-success)" }}>
-                {formatRupiah(kpis.nilaiHpp)}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">Khusus Owner · HPP Tabel Referensi</p>
-            </>
-          ) : (
-            <>
-              <p className="mt-2 text-3xl font-bold" style={{ color: "var(--agf-success)" }}>
-                {kpis.stokAman}
-                <span className="ml-1.5 text-sm font-normal text-slate-500">artikel</span>
-              </p>
-              <p className="mt-1 text-xs text-slate-500">Di atas batas minimum gudang</p>
-            </>
-          )}
-        </div>
-
-        <div
-          className="rounded-xl border p-5"
-          style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Perlu Perhatian
-            </span>
-            <AlertTriangle className="h-5 w-5 text-amber-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-amber-700">{kpis.perluPerhatian}</p>
-          <p className="mt-1 text-xs text-slate-500">
-            Stok menipis, minus, atau ada selisih Adj.
+        <div className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--agf-ink-muted)]">Menunggu keputusan</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--agf-ink)]">
+            {pendingSessions.length}
           </p>
         </div>
-
-        <div
-          className="rounded-xl border p-5"
-          style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Menunggu Approval
-            </span>
-            <ShieldCheck className="h-5 w-5 text-fuchsia-600" />
+        {workspace.canViewHpp && totalNilaiHpp !== null ? (
+          <div className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4">
+            <p className="text-xs font-semibold text-[var(--agf-ink-muted)]">
+              Nilai persediaan (HPP · Owner)
+            </p>
+            <p className="mt-1 text-xl font-semibold text-[var(--agf-ink)]">
+              {formatRp(totalNilaiHpp)}
+            </p>
           </div>
-          <p className="mt-2 text-3xl font-bold text-fuchsia-700">{kpis.pendingApprovals}</p>
-          <p className="mt-1 text-xs text-slate-500">Sesi opname menunggu Owner</p>
-        </div>
+        ) : (
+          <div className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4">
+            <p className="text-xs font-semibold text-[var(--agf-ink-muted)]">Mutasi tercatat</p>
+            <p className="mt-1 text-2xl font-semibold text-[var(--agf-ink)]">
+              {workspace.mutations.length}
+            </p>
+          </div>
+        )}
       </section>
 
-      {/* Tabs */}
-      <div
-        className="flex flex-wrap gap-2 border-b pb-3"
-        style={{ borderColor: "var(--agf-border)" }}
-      >
-        {(
-          [
-            { key: "kartu", label: "Kartu Stok (AS-IS)", icon: Package },
-            { key: "po", label: `PO Masuk / Produksi (${state.poRecords.length})`, icon: Factory },
-            { key: "sesi", label: "Sesi Hitung Fisik (Adj.)", icon: ClipboardCheck },
-            {
-              key: "approval",
-              label: `Approval & Promosi${kpis.pendingApprovals > 0 ? ` (${kpis.pendingApprovals})` : ""}`,
-              icon: ShieldCheck,
-            },
-          ] as const
-        ).map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.key;
-          return (
+      {/* Filter Zona (khusus akun yang berhak >1 zona seperti Owner) & Tab Navigasi */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Tab stok dan opname">
+          {(
+            [
+              ["kartu", "Kartu Stok"],
+              ["sesi", "Hitung Fisik"],
+              ["approval", `Pengajuan (${pendingSessions.length})`],
+              ["po", "PO Masuk"],
+            ] as const
+          ).map(([id, label]) => (
             <button
-              key={item.key}
+              key={id}
               type="button"
-              onClick={() => setTab(item.key)}
-              className="inline-flex h-11 items-center gap-2 rounded-lg px-4 text-sm font-bold transition-colors"
-              style={{
-                backgroundColor: active ? "#E0F2FE" : "transparent",
-                color: active ? "#0369A1" : "#475569",
-              }}
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={cn(
+                "inline-flex h-11 items-center rounded-lg px-4 text-sm font-bold transition-colors",
+                tab === id
+                  ? "bg-[var(--agf-ink)] text-[var(--agf-surface)]"
+                  : "border border-[var(--agf-border)] bg-[var(--agf-surface)] text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)]",
+              )}
             >
-              <Icon className="h-4 w-4" />
-              {item.label}
+              {label}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
 
-      {/* TAB 1: KARTU STOK AS-IS */}
-      {tab === "kartu" && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-[240px] flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari artikel, SKU (mis. 123-NP, Velocity, Black Mini), atau rak..."
-                aria-label="Cari artikel stok"
-                className="h-12 w-full rounded-lg border bg-white pl-10 pr-4 text-sm"
-                style={{ borderColor: "var(--agf-border)" }}
-              />
-            </div>
-
+        {workspace.allowedZones.length > 1 && (
+          <label className="flex items-center gap-2 text-xs font-bold text-[var(--agf-ink)]">
+            <span>Zona:</span>
             <select
-              aria-label="Filter seri produk"
-              value={seriFilter}
-              onChange={(e) => setSeriFilter(e.target.value as "semua" | AgfSeries)}
-              className="h-12 rounded-lg border bg-white px-3 text-sm font-semibold text-slate-700"
-              style={{ borderColor: "var(--agf-border)" }}
+              value={selectedZona}
+              onChange={(e) => setSelectedZona(e.target.value as StockZonaKode | "semua")}
+              className="h-11 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-sm font-semibold text-[var(--agf-ink)]"
             >
-              {SERIES_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
+              <option value="semua">Semua zona</option>
+              {workspace.allowedZones.map((z) => (
+                <option key={z} value={z}>
+                  {z}
                 </option>
               ))}
             </select>
+          </label>
+        )}
+      </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {(["semua", "aman", "menipis", "selisih", "minus"] as const).map((st) => {
-                const active = healthFilter === st;
-                return (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setHealthFilter(st)}
-                    className="h-10 rounded-full border px-3.5 text-xs font-bold transition-colors"
-                    style={{
-                      backgroundColor: active ? "var(--agf-ink)" : "var(--agf-surface)",
-                      color: active ? "#FFFFFF" : "#334155",
-                      borderColor: active ? "var(--agf-ink)" : "var(--agf-border)",
-                    }}
-                  >
-                    {st === "semua" ? "Semua" : HEALTH_BADGE[st].label}
-                  </button>
-                );
-              })}
-            </div>
+      {/* TAB 1: KARTU STOK */}
+      {tab === "kartu" && (
+        <section className="flex flex-col gap-4">
+          <div className="relative max-w-md">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--agf-ink-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari SKU, nama artikel, atau rak…"
+              aria-label="Cari kartu stok"
+              className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] pr-4 pl-10 text-base text-[var(--agf-ink)]"
+            />
           </div>
 
-          {/* Daftar kartu mobile (320px - 767px) */}
-          <div className="flex flex-col gap-3 md:hidden">
-            {filteredItems.map((item) => {
-              const health = evaluateStockHealth(item);
-              const badge = HEALTH_BADGE[health];
-              const totalKeluar = computeTotalKeluar(item.keluar);
-              const nilai = computeNilaiPersediaan(item);
-              return (
-                <article
-                  key={item.id}
-                  className="rounded-xl border p-4"
-                  style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-[var(--agf-ink)]">{item.nama}</p>
-                      <p className="font-mono text-xs text-[var(--agf-ink-muted)]">
-                        {item.sku} · {item.lokasiRak} · {item.kategori}
-                      </p>
-                    </div>
-                    <span
-                      className="inline-flex h-8 shrink-0 items-center rounded-full border px-2.5 text-xs font-bold"
-                      style={{ backgroundColor: badge.bg, color: badge.fg, borderColor: badge.border }}
-                    >
-                      {badge.label}
-                    </span>
-                  </div>
-                  <div className="mt-3 grid grid-cols-5 gap-1 rounded-lg bg-[var(--agf-canvas)] p-2 text-center text-xs">
-                    <div>
-                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Awal</span>
-                      <strong>{item.stokAwal}</strong>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Masuk</span>
-                      <strong className="text-emerald-700">+{item.masukPo}</strong>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Keluar</span>
-                      <strong className="text-rose-700">-{totalKeluar}</strong>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Adj.</span>
-                      <strong>{item.adjustment > 0 ? `+${item.adjustment}` : item.adjustment}</strong>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] text-[var(--agf-ink-muted)]">Akhir</span>
-                      <strong className={item.stokSistem < 0 ? "text-red-700" : ""}>{item.stokSistem}</strong>
-                    </div>
-                  </div>
-                  {isOwner && (
-                    <p className="mt-2 text-xs text-[var(--agf-ink-muted)]">
-                      HPP {formatRupiah(item.hpp)} · Nilai {formatRupiah(nilai)}
-                    </p>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-
-          <div
-            className="hidden overflow-x-auto rounded-xl border md:block"
-            style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-          >
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Artikel &amp; SKU</th>
-                  <th className="px-3 py-3">Seri / Kategori</th>
-                  <th className="px-3 py-3 text-right">Awal</th>
-                  <th className="px-3 py-3 text-right text-emerald-700">Masuk (PO)</th>
-                  <th className="px-3 py-3 text-right text-rose-700">Keluar (5 Kanal)</th>
-                  <th className="px-3 py-3 text-right text-fuchsia-700">Adj.</th>
-                  <th className="px-3 py-3 text-right">Stok Akhir</th>
-                  {isOwner && <th className="px-3 py-3 text-right">HPP / Nilai</th>}
-                  <th className="px-4 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+          {filteredItems.length === 0 ? (
+            <StafEmptyState
+              title="Tidak ada item ditemukan"
+              description="Coba ubah kata kunci pencarian atau pilih zona lain."
+            />
+          ) : (
+            <>
+              {/* Mobile Cards (bebas overflow horizontal di 320px+) */}
+              <div className="flex flex-col gap-3 md:hidden">
                 {filteredItems.map((item) => {
-                  const health = evaluateStockHealth(item);
-                  const badge = HEALTH_BADGE[health];
-                  const totalKeluar = computeTotalKeluar(item.keluar);
-                  const nilai = computeNilaiPersediaan(item);
-
+                  const h = evaluateStockHealth(item);
+                  const badge = HEALTH_LABEL[h];
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3.5">
-                        <p className="font-semibold text-slate-900">{item.nama}</p>
-                        <p className="font-mono text-xs text-slate-500">
-                          {item.sku} · {item.lokasiRak}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3.5">
-                        <p className="text-xs font-bold text-slate-700">{item.seri}</p>
-                        <p className="text-xs text-slate-500">{item.kategori}</p>
-                      </td>
-                      <td className="px-3 py-3.5 text-right font-medium text-slate-700">
-                        {item.stokAwal}
-                      </td>
-                      <td className="px-3 py-3.5 text-right font-bold text-emerald-700">
-                        {item.masukPo > 0 ? `+${item.masukPo}` : "0"}
-                      </td>
-                      <td className="px-3 py-3.5 text-right">
-                        <span className="font-bold text-rose-700">
-                          {totalKeluar > 0 ? `-${totalKeluar}` : "0"}
-                        </span>
-                        {totalKeluar > 0 && (
-                          <p className="mt-0.5 text-[11px] text-slate-500">
-                            SHP {item.keluar.shopee} · TT {item.keluar.tiktokTokped}
-                            {item.keluar.waOffline > 0 ? ` · WA ${item.keluar.waOffline}` : ""}
-                            {item.keluar.toco > 0 ? ` · TC ${item.keluar.toco}` : ""}
-                            {item.keluar.promosi > 0 ? ` · PRO ${item.keluar.promosi}` : ""}
+                    <article
+                      key={item.id}
+                      className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-mono text-xs font-bold text-[var(--agf-ink-muted)]">
+                            {item.sku} · {item.zonaKode} · {item.lokasiRak}
                           </p>
-                        )}
-                      </td>
-                      <td className="px-3 py-3.5 text-right font-bold">
-                        <span
-                          className={
-                            item.adjustment === 0
-                              ? "text-slate-400"
-                              : item.adjustment > 0
-                                ? "text-emerald-700"
-                                : "text-red-700"
-                          }
-                        >
-                          {item.adjustment > 0 ? `+${item.adjustment}` : item.adjustment}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3.5 text-right text-base font-bold text-slate-900">
-                        <span className={item.stokSistem < 0 ? "text-red-700" : ""}>
-                          {item.stokSistem}
-                        </span>
-                      </td>
-                      {isOwner && (
-                        <td className="px-3 py-3.5 text-right">
-                          <p className="text-xs font-semibold text-slate-800">
-                            {formatRupiah(item.hpp)}
+                          <p className="truncate text-base font-semibold text-[var(--agf-ink)]">
+                            {item.nama}
                           </p>
-                          <p className="text-[11px] text-slate-500">{formatRupiah(nilai)}</p>
-                        </td>
-                      )}
-                      <td className="px-4 py-3.5">
+                        </div>
                         <span
-                          className="inline-flex h-8 items-center rounded-full border px-3 text-xs font-bold"
-                          style={{
-                            backgroundColor: badge.bg,
-                            color: badge.fg,
-                            borderColor: badge.border,
-                          }}
+                          className="inline-flex h-7 shrink-0 items-center rounded-full border px-2.5 text-xs font-bold text-[var(--agf-ink)]"
+                          style={{ backgroundColor: badge.bg, borderColor: badge.border }}
                         >
                           {badge.label}
                         </span>
-                      </td>
-                    </tr>
+                      </div>
+                      <dl className="mt-3 grid grid-cols-4 gap-2 rounded-lg bg-[var(--agf-canvas)] p-2.5 text-center text-xs">
+                        <div>
+                          <dt className="text-[var(--agf-ink-muted)]">Awal</dt>
+                          <dd className="font-bold">{item.stokAwal}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[var(--agf-ink-muted)]">Masuk</dt>
+                          <dd className="font-bold">{item.masukPo}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[var(--agf-ink-muted)]">Adj.</dt>
+                          <dd className="font-bold">{item.adjustment}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[var(--agf-ink-muted)]">Akhir</dt>
+                          <dd className="text-sm font-bold text-[var(--agf-ink)]">
+                            {item.stokSistem}
+                          </dd>
+                        </div>
+                      </dl>
+                    </article>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* TAB 2: PO MASUK (PRODUKSI AURORA) */}
-      {tab === "po" && (
-        <section className="grid gap-6 lg:grid-cols-3">
-          <form
-            onSubmit={handleRecordPo}
-            className="space-y-4 rounded-xl border p-5 lg:col-span-1"
-            style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-          >
-            <div>
-              <h2
-                className="text-lg font-semibold"
-                style={{ fontFamily: "var(--font-heading)", color: "var(--agf-ink)" }}
-              >
-                Catat PO Masuk (Produksi)
-              </h2>
-              <p className="mt-1 text-xs text-slate-600">
-                Otomatis menambah kolom <strong>Masuk (PO)</strong> &amp; <strong>Stok Akhir</strong>{" "}
-                seperti rumus <code>SUMIFS(PO!...)</code> di spreadsheet AS-IS.
-              </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor="po-item"
-                className="mb-1.5 block text-sm font-bold text-slate-800"
-              >
-                Artikel Produk
-              </label>
-              <select
-                id="po-item"
-                value={poItemId}
-                onChange={(e) => setPoItemId(Number(e.target.value))}
-                className="h-12 w-full rounded-lg border bg-white px-3 text-sm"
-                style={{ borderColor: "var(--agf-border)" }}
-              >
-                {state.items.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.nama} ({item.kategori})
-                    {isOwner ? ` — HPP ${formatRupiah(item.hpp)}` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="po-qty"
-                  className="mb-1.5 block text-sm font-bold text-slate-800"
-                >
-                  Qty Masuk (psg)
-                </label>
-                <input
-                  id="po-qty"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={poQty}
-                  onChange={(e) => setPoQty(Number(e.target.value))}
-                  className="h-12 w-full rounded-lg border bg-white px-3 text-sm font-bold"
-                  style={{ borderColor: "var(--agf-border)" }}
-                />
               </div>
-              <div>
-                <label
-                  htmlFor="po-vendor"
-                  className="mb-1.5 block text-sm font-bold text-slate-800"
-                >
-                  Vendor / Pabrik
-                </label>
-                <input
-                  id="po-vendor"
-                  type="text"
-                  value={poVendor}
-                  onChange={(e) => setPoVendor(e.target.value)}
-                  className="h-12 w-full rounded-lg border bg-white px-3 text-sm"
-                  style={{ borderColor: "var(--agf-border)" }}
-                />
-              </div>
-            </div>
 
-            <div>
-              <label
-                htmlFor="po-catatan"
-                className="mb-1.5 block text-sm font-bold text-slate-800"
-              >
-                Catatan Batch / Oven
-              </label>
-              <input
-                id="po-catatan"
-                type="text"
-                value={poCatatan}
-                onChange={(e) => setPoCatatan(e.target.value)}
-                placeholder="mis. oven aurora tgl 12 agustus"
-                className="h-12 w-full rounded-lg border bg-white px-3 text-sm"
-                style={{ borderColor: "var(--agf-border)" }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={!canCount}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg px-5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ backgroundColor: "var(--agf-cta)", color: "var(--agf-ink)" }}
-            >
-              <ArrowDownRight className="h-4 w-4" />
-              Simpan PO Masuk ke Kartu Stok
-            </button>
-            {!canCount && (
-              <p className="text-xs text-amber-700">
-                Peran {profile.jabatanLabel} hanya dapat melihat riwayat PO. Ganti ke{" "}
-                <Link href="/staf/login" className="underline">
-                  Tim Gudang / Owner
-                </Link>{" "}
-                untuk mencatat PO masuk.
-              </p>
-            )}
-          </form>
-
-          <div
-            className="overflow-x-auto rounded-xl border lg:col-span-2"
-            style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-          >
-            <div className="border-b px-5 py-4" style={{ borderColor: "var(--agf-border)" }}>
-              <h2
-                className="text-base font-semibold"
-                style={{ fontFamily: "var(--font-heading)", color: "var(--agf-ink)" }}
-              >
-                Riwayat PO Masuk (Tab PO AS-IS)
-              </h2>
-            </div>
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Tgl &amp; Batch</th>
-                  <th className="px-4 py-3">Catatan Oven / PO</th>
-                  <th className="px-4 py-3">Produk &amp; Kategori</th>
-                  {isOwner && <th className="px-3 py-3 text-right">HPP</th>}
-                  <th className="px-3 py-3 text-right">Qty</th>
-                  {isOwner && <th className="px-4 py-3 text-right">Total</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {state.poRecords.map((rec) => (
-                  <tr key={rec.id}>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{rec.tanggal}</p>
-                      <p className="text-xs text-slate-500">
-                        Batch #{rec.noBatch} · {rec.vendor}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">{rec.catatan}</td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{rec.namaArtikel}</p>
-                      <p className="text-xs text-slate-500">{rec.kategori}</p>
-                    </td>
-                    {isOwner && (
-                      <td className="px-3 py-3 text-right text-slate-700">
-                        {formatRupiah(rec.hpp)}
-                      </td>
-                    )}
-                    <td className="px-3 py-3 text-right font-bold text-emerald-700">
-                      +{rec.qty}
-                    </td>
-                    {isOwner && (
-                      <td className="px-4 py-3 text-right font-semibold text-slate-900">
-                        {formatRupiah(rec.total)}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* TAB 3: SESI HITUNG FISIK (ADJ.) */}
-      {tab === "sesi" && (
-        <section className="space-y-4">
-          <div
-            className="flex flex-wrap items-end gap-3 rounded-xl border p-4"
-            style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-          >
-            <div className="min-w-[200px] flex-1">
-              <label
-                htmlFor="lokasi-opname"
-                className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600"
-              >
-                Lokasi / Rak Sesi Baru
-              </label>
-              <input
-                id="lokasi-opname"
-                type="text"
-                value={newLocation}
-                onChange={(e) => setNewLocation(e.target.value)}
-                className="h-12 w-full rounded-lg border bg-white px-3 text-sm"
-                style={{ borderColor: "var(--agf-border)" }}
-              />
-            </div>
-            <div className="min-w-[180px]">
-              <label
-                htmlFor="seri-opname"
-                className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600"
-              >
-                Cakupan Seri
-              </label>
-              <select
-                id="seri-opname"
-                value={newSessionSeri}
-                onChange={(e) => setNewSessionSeri(e.target.value as "semua" | AgfSeries)}
-                className="h-12 w-full rounded-lg border bg-white px-3 text-sm font-semibold"
-                style={{ borderColor: "var(--agf-border)" }}
-              >
-                {SERIES_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="button"
-              onClick={handleCreateSession}
-              disabled={!canCount}
-              className="inline-flex h-12 items-center gap-2 rounded-lg px-5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
-              style={{ backgroundColor: "var(--agf-cta)", color: "var(--agf-ink)" }}
-            >
-              <Plus className="h-4 w-4" />
-              Buat Sesi Hitung
-            </button>
-          </div>
-
-          {activeSession && (
-            <div
-              className="rounded-xl border p-5"
-              style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-            >
-              {(() => {
-                const summary = computeOpnameSummary(activeSession.lines);
-                const isDraft = activeSession.status === "draft";
-
-                return (
-                  <>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-                      <div>
-                        <p className="font-mono text-xs font-bold text-sky-700">
-                          {activeSession.kodeSesi} · {activeSession.periode}
-                        </p>
-                        <h2
-                          className="text-lg font-semibold"
-                          style={{ fontFamily: "var(--font-heading)", color: "var(--agf-ink)" }}
-                        >
-                          {activeSession.lokasi}
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                          Oleh {activeSession.dibuatOleh} · Cocok: {summary.cocok}/{summary.totalSku}{" "}
-                          · Selisih: {summary.selisihItem} artikel
-                          {isOwner && (
-                            <>
-                              {" "}
-                              (Dampak HPP: <strong>{formatRupiah(summary.dampakNilaiHpp)}</strong>)
-                            </>
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] md:block">
+                <table className="min-w-full text-left text-sm">
+                  <thead className="bg-[var(--agf-canvas)] text-xs font-bold uppercase text-[var(--agf-ink-muted)]">
+                    <tr>
+                      <th className="px-4 py-3">SKU &amp; Artikel</th>
+                      <th className="px-4 py-3">Zona / Rak</th>
+                      <th className="px-4 py-3 text-right">Awal</th>
+                      <th className="px-4 py-3 text-right">Masuk</th>
+                      <th className="px-4 py-3 text-right">Keluar</th>
+                      <th className="px-4 py-3 text-right">Adj.</th>
+                      <th className="px-4 py-3 text-right">Saldo Buku</th>
+                      {workspace.canViewHpp && <th className="px-4 py-3 text-right">HPP</th>}
+                      <th className="px-4 py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredItems.map((item) => {
+                      const h = evaluateStockHealth(item);
+                      const badge = HEALTH_LABEL[h];
+                      return (
+                        <tr key={item.id} className="border-t border-[var(--agf-border)]">
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[var(--agf-ink)]">{item.nama}</p>
+                            <p className="font-mono text-xs text-[var(--agf-ink-muted)]">
+                              {item.sku}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[var(--agf-ink-muted)]">
+                            {item.zonaKode} · {item.lokasiRak}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono">{item.stokAwal}</td>
+                          <td className="px-4 py-3 text-right font-mono">{item.masukPo}</td>
+                          <td className="px-4 py-3 text-right font-mono">
+                            {computeTotalKeluar(item.keluar)}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono">{item.adjustment}</td>
+                          <td className="px-4 py-3 text-right font-mono font-bold">
+                            {item.stokSistem}
+                          </td>
+                          {workspace.canViewHpp && (
+                            <td className="px-4 py-3 text-right font-mono text-xs">
+                              {formatRp(item.hpp ?? 0)}
+                            </td>
                           )}
-                        </p>
-                      </div>
-
-                      {isDraft ? (
-                        <button
-                          type="button"
-                          onClick={() => handleSubmitApproval(activeSession.id)}
-                          disabled={!canCount}
-                          className="inline-flex h-12 items-center gap-2 rounded-lg px-5 text-sm font-bold"
-                          style={{ backgroundColor: "var(--agf-cta)", color: "var(--agf-ink)" }}
-                        >
-                          <ShieldCheck className="h-4 w-4" />
-                          Ajukan Approval Adj. ke Owner
-                        </button>
-                      ) : (
-                        <span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800">
-                          Status: {activeSession.status.replace("_", " ")}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                        <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-500">
-                          <tr>
-                            <th className="px-3 py-2.5">Artikel &amp; Rak</th>
-                            <th className="px-3 py-2.5 text-right">Stok Sistem</th>
-                            <th className="px-3 py-2.5 text-right">Stok Fisik</th>
-                            <th className="px-3 py-2.5 text-right">Selisih (Adj.)</th>
-                            <th className="px-3 py-2.5">Catatan Temuan</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {activeSession.lines.map((line) => {
-                            const diff = line.stokFisik - line.stokSistem;
-                            return (
-                              <tr key={line.itemId}>
-                                <td className="px-3 py-3">
-                                  <p className="font-semibold text-slate-900">{line.nama}</p>
-                                  <p className="font-mono text-xs text-slate-500">
-                                    {line.sku} · {line.lokasiRak}
-                                  </p>
-                                </td>
-                                <td className="px-3 py-3 text-right font-semibold text-slate-700">
-                                  {line.stokSistem}
-                                </td>
-                                <td className="px-3 py-3 text-right">
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    disabled={!isDraft || !canCount}
-                                    value={line.stokFisik}
-                                    aria-label={`Stok fisik ${line.nama}`}
-                                    onChange={(e) =>
-                                      handleUpdateLine(
-                                        activeSession.id,
-                                        line.itemId,
-                                        Number(e.target.value),
-                                        line.catatan,
-                                      )
-                                    }
-                                    className="h-10 w-24 rounded-lg border px-2.5 text-right font-bold disabled:bg-slate-50"
-                                    style={{ borderColor: "var(--agf-border)" }}
-                                  />
-                                </td>
-                                <td className="px-3 py-3 text-right font-bold">
-                                  <span
-                                    className={
-                                      diff === 0
-                                        ? "text-emerald-700"
-                                        : diff < 0
-                                          ? "text-red-700"
-                                          : "text-amber-700"
-                                    }
-                                  >
-                                    {diff > 0 ? `+${diff}` : diff}
-                                  </span>
-                                </td>
-                                <td className="px-3 py-3">
-                                  <input
-                                    type="text"
-                                    disabled={!isDraft || !canCount}
-                                    value={line.catatan}
-                                    placeholder="Keterangan selisih (opsional)"
-                                    aria-label={`Catatan ${line.nama}`}
-                                    onChange={(e) =>
-                                      handleUpdateLine(
-                                        activeSession.id,
-                                        line.itemId,
-                                        line.stokFisik,
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="h-10 w-full min-w-[200px] rounded-lg border px-3 text-xs disabled:bg-slate-50"
-                                    style={{ borderColor: "var(--agf-border)" }}
-                                  />
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
+                          <td className="px-4 py-3">
+                            <span
+                              className="inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-bold text-[var(--agf-ink)]"
+                              style={{ backgroundColor: badge.bg, borderColor: badge.border }}
+                            >
+                              {badge.label}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
       )}
 
-      {/* TAB 4: APPROVAL OWNER & PENGELUARAN PROMOSI */}
-      {tab === "approval" && (
-        <section className="space-y-6">
-          {/* Bagian Approval Opname */}
-          <div className="space-y-4">
-            <h2
-              className="text-lg font-semibold"
-              style={{ fontFamily: "var(--font-heading)", color: "var(--agf-ink)" }}
-            >
-              Persetujuan Penyesuaian Stok (Owner)
-            </h2>
-
-            {!canApprove && (
-              <div
-                className="rounded-xl border px-4 py-3 text-sm"
-                style={{
-                  backgroundColor: "#FEFCE8",
-                  borderColor: "#FDE68A",
-                  color: "#854D0E",
-                }}
-              >
-                Kamu masuk sebagai <strong>{profile.jabatanLabel}</strong>. Hanya{" "}
-                <strong>Owner</strong> yang dapat menyetujui penyesuaian kolom <code>Adj.</code>{" "}
-                <Link href="/staf/login" className="ml-1 font-bold underline">
-                  Ganti ke peran Owner →
-                </Link>
-              </div>
-            )}
-
-            {state.sessions.map((session) => {
-              const summary = computeOpnameSummary(session.lines);
-              const pending = session.status === "menunggu_approval";
-
-              return (
-                <article
-                  key={session.id}
-                  className="rounded-xl border p-5"
-                  style={{
-                    backgroundColor: "var(--agf-surface)",
-                    borderColor: "var(--agf-border)",
-                  }}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <span className="font-mono text-xs font-bold text-slate-500">
-                        {session.kodeSesi} · {session.periode}
-                      </span>
-                      <h3
-                        className="mt-1 text-base font-semibold"
-                        style={{ fontFamily: "var(--font-heading)", color: "var(--agf-ink)" }}
-                      >
-                        {session.lokasi}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Diajukan oleh {session.dibuatOleh} · Selisih: {summary.selisihItem} artikel
-                        ({summary.totalSelisihUnit > 0 ? `+${summary.totalSelisihUnit}` : summary.totalSelisihUnit}{" "}
-                        unit{isOwner ? ` · Dampak HPP ${formatRupiah(summary.dampakNilaiHpp)}` : ""})
-                      </p>
-                    </div>
-                    <span
-                      className="rounded-full px-3 py-1 text-xs font-bold"
-                      style={{
-                        backgroundColor:
-                          session.status === "disetujui"
-                            ? "#ECFDF5"
-                            : session.status === "ditolak"
-                              ? "#FEF2F2"
-                              : "#FEFCE8",
-                        color:
-                          session.status === "disetujui"
-                            ? "#047857"
-                            : session.status === "ditolak"
-                              ? "#B91C1C"
-                              : "#A16207",
-                      }}
-                    >
-                      {session.status.replace("_", " ")}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs">
-                    {session.lines
-                      .filter((l) => l.stokFisik !== l.stokSistem)
-                      .map((l) => {
-                        const diff = l.stokFisik - l.stokSistem;
-                        return (
-                          <div
-                            key={l.itemId}
-                            className="flex flex-wrap items-center justify-between gap-2"
-                          >
-                            <span className="font-semibold text-slate-800">
-                              {l.nama} ({l.sku})
-                            </span>
-                            <span className="text-slate-600">
-                              Sistem {l.stokSistem} → Fisik {l.stokFisik} (
-                              <strong className={diff < 0 ? "text-red-700" : "text-emerald-700"}>
-                                Adj {diff > 0 ? `+${diff}` : diff}
-                              </strong>
-                              ) {l.catatan ? `· ${l.catatan}` : ""}
-                            </span>
-                          </div>
-                        );
-                      })}
-                  </div>
-
-                  {pending && canApprove && (
-                    <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <input
-                        type="text"
-                        value={approvalNotes[session.id] ?? ""}
-                        onChange={(e) =>
-                          setApprovalNotes((prev) => ({
-                            ...prev,
-                            [session.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="Catatan keputusan Owner (opsional)"
-                        className="h-12 min-w-[240px] flex-1 rounded-lg border bg-white px-3 text-sm"
-                        style={{ borderColor: "var(--agf-border)" }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleDecide(session.id, "ditolak")}
-                        className="inline-flex h-12 items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 text-sm font-bold text-red-700 hover:bg-red-100"
-                      >
-                        <XCircle className="h-4 w-4" />
-                        Tolak
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDecide(session.id, "disetujui")}
-                        className="inline-flex h-12 items-center gap-2 rounded-lg px-5 text-sm font-bold text-white"
-                        style={{ backgroundColor: "var(--agf-success)" }}
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        Setujui &amp; Terapkan Adj.
-                      </button>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-
-          {/* Bagian Pengeluaran Promosi / Sample (Tab Promosi AS-IS) */}
-          <div className="grid gap-6 border-t pt-6 lg:grid-cols-3" style={{ borderColor: "var(--agf-border)" }}>
-            <form
-              onSubmit={handleRecordPromosi}
-              className="space-y-4 rounded-xl border p-5 lg:col-span-1"
-              style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-            >
-              <div className="flex items-center gap-2">
-                <Gift className="h-5 w-5 text-fuchsia-600" />
-                <h2
-                  className="text-base font-semibold"
-                  style={{ fontFamily: "var(--font-heading)", color: "var(--agf-ink)" }}
-                >
-                  Catat Keluar Promosi / Sample
-                </h2>
-              </div>
-              <p className="text-xs text-slate-600">
-                Sesuai tab <strong>Promosi</strong> AS-IS (mis. free stuff / endorsement). Langsung
-                memotong <strong>Stok Akhir</strong> tanpa dicatat sebagai omzet penjualan.
-              </p>
-
-              <div>
-                <label htmlFor="promo-item" className="mb-1 block text-xs font-bold text-slate-700">
-                  Artikel
-                </label>
-                <select
-                  id="promo-item"
-                  value={promoItemId}
-                  onChange={(e) => setPromoItemId(Number(e.target.value))}
-                  className="h-12 w-full rounded-lg border bg-white px-3 text-sm"
-                  style={{ borderColor: "var(--agf-border)" }}
-                >
-                  {state.items.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.nama} (Sisa {item.stokSistem})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
+      {/* TAB 2: SESI HITUNG FISIK (UC-11 & UC-12A — Ramah HP + Cari Kode Tercetak) */}
+      {tab === "sesi" && (
+        <section className="flex flex-col gap-4">
+          {!activeSession ? (
+            <StafEmptyState
+              title="Belum ada sesi opname"
+              description="Mulai sesi opname baru untuk mencatat hitungan fisik pada zona Anda."
+            />
+          ) : (
+            <>
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4 sm:flex-row sm:items-center">
                 <div>
-                  <label htmlFor="promo-qty" className="mb-1 block text-xs font-bold text-slate-700">
-                    Qty
-                  </label>
-                  <input
-                    id="promo-qty"
-                    type="number"
-                    min={1}
-                    value={promoQty}
-                    onChange={(e) => setPromoQty(Number(e.target.value))}
-                    className="h-12 w-full rounded-lg border bg-white px-3 text-sm font-bold"
-                    style={{ borderColor: "var(--agf-border)" }}
-                  />
+                  <p className="font-mono text-xs font-bold text-[var(--agf-ink-muted)]">
+                    {activeSession.kodeSesi} · Zona {activeSession.zonaKode} · Status:{" "}
+                    {activeSession.status}
+                  </p>
+                  <h2 className="mt-0.5 text-lg font-semibold text-[var(--agf-ink)]">
+                    {activeSession.lokasi}
+                  </h2>
+                  <p className="text-xs text-[var(--agf-ink-muted)]">
+                    Hasil hitung disimpan terpisah dari saldo buku hingga disetujui Owner.
+                  </p>
                 </div>
-                <div className="col-span-2">
-                  <label htmlFor="promo-desc" className="mb-1 block text-xs font-bold text-slate-700">
-                    Keperluan / Deskripsi
-                  </label>
-                  <input
-                    id="promo-desc"
-                    type="text"
-                    value={promoDeskripsi}
-                    onChange={(e) => setPromoDeskripsi(e.target.value)}
-                    className="h-12 w-full rounded-lg border bg-white px-3 text-sm"
-                    style={{ borderColor: "var(--agf-border)" }}
-                  />
-                </div>
+
+                <label className="flex min-w-0 flex-col gap-1 text-xs font-bold sm:flex-row sm:items-center sm:gap-2">
+                  <span className="shrink-0">Pilih sesi:</span>
+                  <select
+                    value={activeSession.id}
+                    onChange={(e) => setActiveSessionId(Number(e.target.value))}
+                    className="h-11 w-full min-w-0 max-w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-sm sm:w-auto"
+                  >
+                    {workspace.sessions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.kodeSesi} ({s.status})
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
 
-              <button
-                type="submit"
-                disabled={!canCount}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border px-4 text-sm font-bold text-fuchsia-800 transition-colors hover:bg-fuchsia-50 disabled:opacity-50"
-                style={{ borderColor: "#F0ABFC", backgroundColor: "#FDF4FF" }}
-              >
-                <ArrowUpRight className="h-4 w-4" />
-                Catat Keluar Promosi
-              </button>
-            </form>
-
-            <div
-              className="overflow-x-auto rounded-xl border lg:col-span-2"
-              style={{ backgroundColor: "var(--agf-surface)", borderColor: "var(--agf-border)" }}
-            >
-              <div className="border-b px-5 py-4" style={{ borderColor: "var(--agf-border)" }}>
-                <h3
-                  className="text-base font-semibold"
-                  style={{ fontFamily: "var(--font-heading)", color: "var(--agf-ink)" }}
+              {/* Fallback Pencarian Kode Tercetak / Batch / SKU (NFR-06) */}
+              <div className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4">
+                <label
+                  htmlFor="opname-code-search"
+                  className="mb-1.5 block text-sm font-bold text-[var(--agf-ink)]"
                 >
-                  Riwayat Pengeluaran Promosi (Tab Promosi AS-IS)
-                </h3>
+                  Cari kode tercetak, SKU, rak, atau nomor batch (alternatif kamera HP)
+                </label>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--agf-ink-muted)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="opname-code-search"
+                    type="search"
+                    value={lineSearch}
+                    onChange={(e) => setLineSearch(e.target.value)}
+                    placeholder="Contoh: B-0803-01, CSL-VLC, atau RAK-D1"
+                    className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] pr-4 pl-10 text-base text-[var(--agf-ink)]"
+                  />
+                </div>
               </div>
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50 text-xs font-bold uppercase text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Tanggal</th>
-                    <th className="px-4 py-3">Deskripsi</th>
-                    <th className="px-4 py-3">Artikel</th>
-                    <th className="px-3 py-3 text-right">Qty</th>
-                    {isOwner && <th className="px-4 py-3 text-right">Total HPP</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {state.promosiRecords.map((rec) => (
-                    <tr key={rec.id}>
-                      <td className="px-4 py-3 text-slate-700">{rec.tanggal}</td>
-                      <td className="px-4 py-3 text-slate-800">{rec.deskripsi}</td>
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-slate-900">{rec.namaArtikel}</p>
-                        <p className="text-xs text-slate-500">{rec.kategori}</p>
-                      </td>
-                      <td className="px-3 py-3 text-right font-bold text-rose-700">-{rec.qty}</td>
-                      {isOwner && (
-                        <td className="px-4 py-3 text-right font-semibold text-slate-900">
-                          {formatRupiah(rec.total)}
-                        </td>
+
+              {/* Baris Hitung Fisik */}
+              <div className="flex flex-col gap-3">
+                {filteredSessionLines.map((line) => {
+                  const val = draftCounts[line.itemId] ?? line.stokFisik;
+                  const diff = val - line.stokSistem;
+                  const editable = activeSession.status === "draft" && workspace.canCount;
+
+                  return (
+                    <article
+                      key={line.itemId}
+                      className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-xs font-bold text-[var(--agf-ink-muted)]">
+                            {line.sku} · {line.lokasiRak}
+                            {line.kodeBatch ? ` · Batch ${line.kodeBatch}` : ""}
+                          </p>
+                          <h3 className="text-base font-semibold text-[var(--agf-ink)]">
+                            {line.nama}
+                          </h3>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="rounded-md bg-[var(--agf-canvas)] px-2.5 py-1 font-semibold">
+                            Buku: <strong>{line.stokSistem}</strong>
+                          </span>
+                          <span
+                            className="rounded-md px-2.5 py-1 font-bold text-[var(--agf-ink)]"
+                            style={{
+                              backgroundColor:
+                                diff === 0
+                                  ? "var(--agf-success-tint)"
+                                  : "var(--agf-warning-tint)",
+                            }}
+                          >
+                            Selisih: {diff > 0 ? `+${diff}` : diff}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[120px_1fr_auto] sm:items-end">
+                        <div>
+                          <label
+                            htmlFor={`fisik-${line.itemId}`}
+                            className="mb-1 block text-xs font-bold text-[var(--agf-ink)]"
+                          >
+                            Hitungan fisik
+                          </label>
+                          <input
+                            id={`fisik-${line.itemId}`}
+                            type="number"
+                            min={0}
+                            disabled={!editable}
+                            value={val}
+                            onChange={(e) =>
+                              setDraftCounts((prev) => ({
+                                ...prev,
+                                [line.itemId]: Math.max(0, Number(e.target.value)),
+                              }))
+                            }
+                            className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 font-mono text-base font-bold text-[var(--agf-ink)] disabled:bg-[var(--agf-canvas)]"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`note-${line.itemId}`}
+                            className="mb-1 block text-xs font-bold text-[var(--agf-ink)]"
+                          >
+                            Catatan selisih / hitung ulang
+                          </label>
+                          <input
+                            id={`note-${line.itemId}`}
+                            type="text"
+                            disabled={!editable}
+                            value={draftNotes[line.itemId] ?? ""}
+                            onChange={(e) =>
+                              setDraftNotes((prev) => ({
+                                ...prev,
+                                [line.itemId]: e.target.value,
+                              }))
+                            }
+                            placeholder="Alasan selisih jika ada"
+                            className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-sm text-[var(--agf-ink)] disabled:bg-[var(--agf-canvas)]"
+                          />
+                        </div>
+
+                        {editable && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleSaveLine(line.itemId, line.versi)}
+                            className="inline-flex h-12 items-center justify-center rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-4 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)] disabled:opacity-50"
+                          >
+                            Simpan hitung
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Form Ajukan Koreksi ke Owner (UC-12A) */}
+              {activeSession.status === "draft" && workspace.canCount && (
+                <div className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-5">
+                  <h3 className="text-base font-semibold text-[var(--agf-ink)]">
+                    Ajukan koreksi stok ke Owner (UC-12A)
+                  </h3>
+                  <p className="mt-1 text-xs text-[var(--agf-ink-muted)]">
+                    Sertakan alasan dan referensi bukti hitung. Saldo buku tetap tidak berubah
+                    sampai Owner dari akun lain menyetujuinya.
+                  </p>
+
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="submit-alasan"
+                        className="mb-1 block text-xs font-bold text-[var(--agf-ink)]"
+                      >
+                        Alasan pengajuan (wajib)
+                      </label>
+                      <input
+                        id="submit-alasan"
+                        type="text"
+                        value={submitAlasan}
+                        onChange={(e) => setSubmitAlasan(e.target.value)}
+                        placeholder="Contoh: Selisih 1 pasang saat cek fisik Rak D"
+                        className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="submit-bukti"
+                        className="mb-1 block text-xs font-bold text-[var(--agf-ink)]"
+                      >
+                        Referensi bukti / foto (wajib)
+                      </label>
+                      <input
+                        id="submit-bukti"
+                        type="text"
+                        value={submitBukti}
+                        onChange={(e) => setSubmitBukti(e.target.value)}
+                        placeholder="Contoh: FOTO-OPN-RAKD-01.jpg"
+                        className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleSubmitSession()}
+                    className="mt-4 inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--agf-cta)] px-5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    Ajukan ke Owner
+                  </button>
+                </div>
+              )}
+
+              {/* Opsi Buat Sesi Kustom */}
+              {workspace.canCount && (
+                <details className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4 text-sm">
+                  <summary className="cursor-pointer font-semibold text-[var(--agf-ink)]">
+                    Opsi lokasi &amp; filter seri untuk sesi baru
+                  </summary>
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={newLokasi}
+                      onChange={(e) => setNewLokasi(e.target.value)}
+                      placeholder="Nama lokasi / rak"
+                      className="h-12 rounded-lg border border-[var(--agf-border)] px-3 text-sm"
+                    />
+                    <select
+                      value={newSeri}
+                      onChange={(e) => setNewSeri(e.target.value as "semua" | AgfSeries)}
+                      className="h-12 rounded-lg border border-[var(--agf-border)] px-3 text-sm"
+                    >
+                      <option value="semua">Semua seri</option>
+                      <option value="ANKLE SERIES">Ankle Series</option>
+                      <option value="CASUAL SERIES">Casual Series</option>
+                      <option value="WUDHU SERIES">Wudhu Series</option>
+                    </select>
+                  </div>
+                </details>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: PENGAJUAN & KEPUTUSAN KOREKSI (UC-12B) */}
+      {tab === "approval" && (
+        <section className="flex flex-col gap-4">
+          {workspace.sessions.filter((s) => s.status !== "draft").length === 0 ? (
+            <StafEmptyState
+              title="Belum ada pengajuan koreksi stok"
+              description="Pengajuan dari Staf Gudang akan muncul di sini untuk ditinjau Owner."
+            />
+          ) : (
+            workspace.sessions
+              .filter((s) => s.status !== "draft")
+              .map((s) => {
+                const isSelfSubmitted =
+                  session !== null &&
+                  s.diajukanOlehAccountId !== null &&
+                  session.accountId === s.diajukanOlehAccountId;
+                const canDecideThis =
+                  workspace.canApprove && s.status === "menunggu_approval" && !isSelfSubmitted;
+
+                return (
+                  <article
+                    key={s.id}
+                    className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-xs font-bold text-[var(--agf-ink-muted)]">
+                          {s.kodeSesi} · Zona {s.zonaKode} · Diajukan oleh:{" "}
+                          {s.diajukanOlehNama ?? s.dibuatOleh}
+                        </p>
+                        <h2 className="mt-0.5 text-lg font-semibold text-[var(--agf-ink)]">
+                          {s.lokasi}
+                        </h2>
+                        {s.alasanPengajuan && (
+                          <p className="mt-1 text-sm text-[var(--agf-ink)]">
+                            Alasan pengaju: {s.alasanPengajuan}
+                            {s.buktiRef ? ` · Bukti: ${s.buktiRef}` : ""}
+                          </p>
+                        )}
+                      </div>
+
+                      <span
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-[var(--agf-ink)]"
+                        style={{
+                          backgroundColor:
+                            s.status === "disetujui"
+                              ? "var(--agf-success-tint)"
+                              : s.status === "ditolak"
+                                ? "var(--agf-error-tint)"
+                                : "var(--agf-warning-tint)",
+                        }}
+                      >
+                        {s.status === "disetujui" ? (
+                          <CheckCircle2 className="h-4 w-4 text-[var(--agf-success)]" aria-hidden="true" />
+                        ) : s.status === "ditolak" ? (
+                          <XCircle className="h-4 w-4 text-[var(--agf-error)]" aria-hidden="true" />
+                        ) : (
+                          <ClipboardCheck className="h-4 w-4 text-[var(--agf-warning)]" aria-hidden="true" />
+                        )}
+                        {s.status === "menunggu_approval"
+                          ? "Menunggu keputusan Owner"
+                          : s.status === "disetujui"
+                            ? "Disetujui (1 mutasi dibukukan)"
+                            : "Ditolak (saldo tetap)"}
+                      </span>
+                    </div>
+
+                    {/* Rincian baris berselisih */}
+                    <div className="mt-3 flex flex-col gap-1.5 rounded-lg bg-[var(--agf-canvas)] p-3 text-xs">
+                      {s.lines.map((l) => (
+                        <div
+                          key={l.itemId}
+                          className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--agf-border)]/60 pb-1.5 last:border-b-0 last:pb-0"
+                        >
+                          <span className="font-semibold text-[var(--agf-ink)]">
+                            {l.sku} · {l.nama}
+                          </span>
+                          <span className="font-mono text-[var(--agf-ink)]">
+                            Buku {l.stokSistem} → Fisik {l.stokFisik} (
+                            <strong>{l.selisih > 0 ? `+${l.selisih}` : l.selisih}</strong>)
+                          </span>
+                        </div>
+                      ))}
+                      {workspace.canViewHpp && s.ringkasan.dampakNilaiHpp !== undefined && (
+                        <p className="pt-1 font-bold text-[var(--agf-ink)]">
+                          Dampak nilai HPP (khusus Owner): {formatRp(s.ringkasan.dampakNilaiHpp)}
+                        </p>
                       )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                    </div>
+
+                    {/* Pemisahan petugas: peringatan bila pengaju membuka sebagai Owner */}
+                    {workspace.canApprove && s.status === "menunggu_approval" && isSelfSubmitted && (
+                      <div
+                        role="alert"
+                        className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--agf-error)] bg-[var(--agf-error-tint)] p-3 text-xs font-semibold text-[var(--agf-ink)]"
+                      >
+                        <ShieldAlert
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--agf-error)]"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          Pemisahan petugas: pengajuan ini dibuat oleh akun Anda sendiri. Ganti
+                          peran tidak meloloskan persetujuan sendiri — keputusan wajib dilakukan
+                          dari akun Owner lain.
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Panel Keputusan Owner */}
+                    {canDecideThis && (
+                      <div className="mt-4 flex flex-col gap-3 border-t border-[var(--agf-border)] pt-4">
+                        <div>
+                          <label
+                            htmlFor={`alasan-dec-${s.id}`}
+                            className="mb-1 block text-xs font-bold text-[var(--agf-ink)]"
+                          >
+                            Alasan keputusan Owner (wajib)
+                          </label>
+                          <input
+                            id={`alasan-dec-${s.id}`}
+                            type="text"
+                            value={decisionAlasan[s.id] ?? ""}
+                            onChange={(e) =>
+                              setDecisionAlasan((prev) => ({ ...prev, [s.id]: e.target.value }))
+                            }
+                            placeholder="Catat alasan persetujuan atau penolakan untuk jejak audit"
+                            className="h-14 w-full rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-3 text-sm"
+                          />
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleDecide(s.id, "disetujui")}
+                            className="inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--agf-cta)] px-5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-cta-hover)] hover:text-white disabled:opacity-50"
+                          >
+                            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                            Setujui &amp; bukukan koreksi
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleDecide(s.id, "ditolak")}
+                            className="inline-flex h-12 items-center gap-2 rounded-lg border border-[var(--agf-border)] bg-[var(--agf-surface)] px-5 text-sm font-bold text-[var(--agf-ink)] hover:bg-[var(--agf-canvas)] disabled:opacity-50"
+                          >
+                            <XCircle className="h-4 w-4" aria-hidden="true" />
+                            Tolak pengajuan
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {s.diputuskanOleh && (
+                      <p className="mt-3 text-xs text-[var(--agf-ink-muted)]">
+                        Diputuskan oleh <strong>{s.diputuskanOleh}</strong>
+                        {s.catatanApproval ? ` — "${s.catatanApproval}"` : ""}
+                        {s.mutasiLedgerIds.length > 0
+                          ? ` · Ref mutasi: ${s.mutasiLedgerIds.join(", ")}`
+                          : ""}
+                      </p>
+                    )}
+                  </article>
+                );
+              })
+          )}
+        </section>
+      )}
+
+      {/* TAB 4: PO MASUK */}
+      {tab === "po" && (
+        <section className="flex flex-col gap-3">
+          {workspace.poRecords.length === 0 ? (
+            <StafEmptyState
+              title="Belum ada catatan PO masuk pada zona ini"
+              description="Penerimaan batch dari Aurora akan otomatis menambah daftar PO masuk di zona AGF-JADI."
+            />
+          ) : (
+            workspace.poRecords.map((po) => (
+              <article
+                key={po.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-4"
+              >
+                <div>
+                  <p className="font-mono text-xs font-bold text-[var(--agf-ink-muted)]">
+                    Batch #{po.noBatch} · {po.tanggal} · {po.vendor}
+                  </p>
+                  <p className="text-sm font-semibold text-[var(--agf-ink)]">
+                    {po.sku} · {po.namaArtikel} ({po.qty} psg)
+                  </p>
+                  <p className="text-xs text-[var(--agf-ink-muted)]">{po.catatan}</p>
+                </div>
+                {workspace.canViewHpp && po.total !== undefined && (
+                  <p className="font-mono text-sm font-bold text-[var(--agf-ink)]">
+                    {formatRp(po.total)}
+                  </p>
+                )}
+              </article>
+            ))
+          )}
         </section>
       )}
     </div>
+  );
+}
+
+export default function StokOpnamePage() {
+  return (
+    <Suspense fallback={<StafLoadingState label="Memuat modul Stok & Opname…" />}>
+      <StokOpnameContent />
+    </Suspense>
   );
 }

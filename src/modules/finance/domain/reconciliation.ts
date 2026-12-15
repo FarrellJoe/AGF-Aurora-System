@@ -106,9 +106,78 @@ export interface CombinedRecapSummary {
   perKanal: ChannelRecapSummary[];
 }
 
-/** Pemisahan data keuangan: hanya Owner yang berhak melihat HPP, margin, dan rekonsiliasi. */
+export type StatusMutasiBank = "belum_cocok" | "cocok";
+
+export interface BankMutationEntry {
+  id: number;
+  tanggal: string;
+  rekening: string;
+  referensiBank: string;
+  deskripsi: string;
+  nominal: number;
+  status: StatusMutasiBank;
+  payoutEntryId: number | null;
+  dicocokkanOleh: string | null;
+  dicocokkanPada: string | null;
+}
+
+export interface ExpenseEntry {
+  id: number;
+  tanggal: string;
+  periode: string;
+  kategori: "operasional" | "packing" | "iklan" | "obras_makloon" | "lainnya";
+  deskripsi: string;
+  nominal: number;
+  buktiRef: string;
+  dicatatOleh: string;
+  dicatatOlehAccountId: number;
+}
+
+export type StatusPeriode = "terbuka" | "tertutup";
+
+export interface PeriodAuditEntry {
+  waktu: string;
+  aksi: "tutup_periode" | "buka_periode";
+  akunId: number;
+  akunNama: string;
+  peranAktif: string;
+  alasan: string;
+  statusSebelum: StatusPeriode;
+  statusSesudah: StatusPeriode;
+}
+
+export interface AccountingPeriod {
+  periode: string; // YYYY-MM
+  label: string;
+  status: StatusPeriode;
+  diubahTerakhirAt: string;
+  diubahOleh: string;
+  riwayat: PeriodAuditEntry[];
+}
+
+export interface PayoutOpsEntry {
+  id: number;
+  noPesanan: string;
+  kanal: KanalKeuangan;
+  periode: string;
+  tanggalOrder: string;
+  tanggalCair: string | null;
+  statusPencairan: StatusPencairan;
+  ringkasanItem: string;
+  grossSales: number;
+  potongan: PotonganMarketplace;
+  nettDiterima: number;
+  catatan: string;
+}
+
+/** Pemisahan data keuangan: hanya Owner yang berhak melihat HPP, margin, dan Recap P/L lengkap. */
 export function canViewFinance(peran: readonly string[]): boolean {
   return peran.includes("owner");
+}
+
+/** Finance & Owner dapat mengakses ruang rekonsiliasi payout, mutasi bank, beban, dan refund disetujui. */
+export function canAccessFinanceReconciliation(peran: readonly string[]): boolean {
+  return peran.includes("owner") || peran.includes("finance");
 }
 
 export function computeTotalPotongan(p: PotonganMarketplace): number {
@@ -270,6 +339,37 @@ export function buildFinanceCsvExport(entries: readonly PayoutEntry[]): string {
     e.hpp,
     e.kerugianHilang,
     computeGrossProfit(e),
+    isNettBalanced(e) ? "COCOK" : "SELISIH",
+  ]);
+  return [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
+}
+
+/**
+ * Ekspor CSV operasional khusus peran Finance (tanpa kolom HPP, Kerugian HPP, atau Gross Profit/Margin).
+ */
+export function buildFinanceOpsCsvExport(entries: readonly PayoutOpsEntry[]): string {
+  const header = [
+    "No Pesanan",
+    "Kanal",
+    "Tanggal Order",
+    "Tanggal Cair",
+    "Status Pencairan",
+    "Ringkasan Item",
+    "Gross Sales",
+    "Total Potongan",
+    "NETT Diterima",
+    "Cek Balance",
+  ];
+  const rows = entries.map((e) => [
+    e.noPesanan,
+    KANAL_KEUANGAN_LABEL[e.kanal],
+    e.tanggalOrder,
+    e.tanggalCair ?? "",
+    STATUS_PENCAIRAN_LABEL[e.statusPencairan],
+    e.ringkasanItem,
+    e.grossSales,
+    computeTotalPotongan(e.potongan),
+    e.nettDiterima,
     isNettBalanced(e) ? "COCOK" : "SELISIH",
   ]);
   return [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
