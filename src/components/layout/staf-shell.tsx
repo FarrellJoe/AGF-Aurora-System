@@ -25,6 +25,7 @@ import {
   StafLoadingState,
   StafUnauthenticatedState,
 } from "@/components/staf/staf-states";
+import { AgfPixelLogo } from "@/components/storefront/sock-visual";
 import {
   canAccessStafRoute,
   getActiveAssignment,
@@ -104,14 +105,9 @@ export function StafShell({ children }: { children: ReactNode }) {
         aria-label="Navigasi utama staf"
         className="hidden w-60 shrink-0 flex-col border-r border-[var(--agf-border)] bg-[var(--agf-ink)] text-[var(--agf-surface)] lg:flex"
       >
-        <div className="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
-          <Link href="/staf/portal" className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 items-center rounded-md bg-[var(--agf-cta)] px-2.5 text-xs font-bold tracking-wider text-[var(--agf-ink)]">
-              AGF
-            </span>
-            <span className="text-base font-semibold tracking-tight text-[var(--agf-surface)]">
-              Aurora
-            </span>
+        <div className="flex h-16 items-center gap-2.5 border-b border-white/10 px-4">
+          <Link href="/staf/portal" aria-label="Beranda Portal Staf AGF" className="flex items-center gap-2.5">
+            <AgfPixelLogo light />
           </Link>
         </div>
 

@@ -3,6 +3,7 @@
 import { AlertCircle, CheckCircle2, LogIn, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AgfPixelLogo } from "@/components/storefront/sock-visual";
 import {
   DEMO_ACCOUNTS,
   isDemoAccountEmail,
@@ -199,13 +200,8 @@ export default function StafLoginPage() {
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md flex-col justify-center py-6">
       <div className="rounded-xl border border-[var(--agf-border)] bg-[var(--agf-surface)] p-6 shadow-xs sm:p-8">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-8 items-center rounded-md bg-[var(--agf-ink)] px-2.5 text-xs font-bold tracking-wider text-[var(--agf-surface)]">
-              AGF
-            </span>
-            <span className="text-sm font-bold text-[var(--agf-ink-muted)]">
-              Aurora System
-            </span>
+          <div className="flex items-center gap-2.5">
+            <AgfPixelLogo />
           </div>
 
           {demoModeEnabled && (
