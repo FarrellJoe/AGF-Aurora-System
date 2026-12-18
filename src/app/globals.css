@@ -72,21 +72,23 @@
 }
 
 
-/* === AGF Studio Collection Storefront (Figma Make Editorial Theme) === */
+/* === AGF Storefront · 50-30-20 UI Style Guide + Airy Motion Theme === */
 .sf-theme {
-  --sf-paper: #ffffff;
-  --sf-ink: #111111;
-  --sf-muted: #66635d;
-  --sf-line: #c9c3b7;
-  --sf-line-soft: #e4e4e4;
-  --sf-red: #bd3628;
-  --sf-yellow: #f0b62b;
-  --sf-green: #1d9567;
-  --sf-sand: #e9e4da;
-  --font-sf-body: "DM Sans", "Inter", system-ui, sans-serif;
-  --font-sf-display: "Barlow Condensed", "Poppins", system-ui, sans-serif;
-  --font-sf-serif: "Instrument Serif", Georgia, serif;
-  background-color: var(--sf-paper);
+  --sf-canvas: #F9FAFB;
+  --sf-surface: #FFFFFF;
+  --sf-cutout: #F3F4F6;
+  --sf-ink: #111827;
+  --sf-body: #374151;
+  --sf-muted: #6B7280;
+  --sf-border: #E5E7EB;
+  --sf-cyan: #0EA5E9;
+  --sf-magenta: #C026D3;
+  --sf-green: #33B27C;
+  --sf-amber: #E9B93F;
+  --sf-red: #B62A22;
+  --font-sf-body: "Inter", system-ui, sans-serif;
+  --font-sf-display: "Poppins", system-ui, sans-serif;
+  background-color: var(--sf-canvas);
   color: var(--sf-ink);
   font-family: var(--font-sf-body);
 }
@@ -96,36 +98,76 @@
 .sf-theme h3,
 .sf-theme h4 {
   font-family: var(--font-sf-display);
+  letter-spacing: -0.02em;
 }
 
-.sf-serif-italic {
-  font-family: var(--font-sf-serif);
-  font-style: italic;
-  font-weight: 400;
-  text-transform: none;
+/* Split-character roll-up nav link */
+.sf-rollup-link {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  line-height: 1.25;
 }
 
-@keyframes sf-clothesline-scroll {
-  0% {
-    transform: translateX(0);
-  }
+.sf-rollup-row {
+  display: inline-flex;
+}
+
+.sf-rollup-char {
+  display: inline-block;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--char-i, 0) * 14ms);
+}
+
+.sf-rollup-row-bottom {
+  position: absolute;
+  left: 0;
+  top: 100%;
+}
+
+.sf-rollup-link:hover .sf-rollup-char,
+.sf-rollup-link:focus-visible .sf-rollup-char {
+  transform: translateY(-100%);
+}
+
+/* Cloud Kicks–inspired airy sky: rich azure upper 68% for crisp white text + soft white clouds at bottom horizon */
+.sf-cloud-sky {
+  background:
+    radial-gradient(65% 34% at 50% 100%, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.72) 45%, transparent 78%),
+    radial-gradient(44% 30% at 12% 96%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 68%),
+    radial-gradient(44% 30% at 88% 96%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 68%),
+    linear-gradient(180deg, #0369a1 0%, #0284c7 30%, #0ea5e9 58%, #7dd3fc 82%, #f0f9ff 100%);
+}
+
+@keyframes sf-cloud-drift-slow {
+  0%,
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(26px, -6px, 0);
   }
 }
 
-.sf-clothesline-track {
-  display: flex;
-  width: max-content;
-  animation: sf-clothesline-scroll 28s linear infinite;
+@keyframes sf-cloud-drift-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-24px, 5px, 0);
+  }
 }
 
-.sf-clothesline-track[data-paused="true"] {
-  animation-play-state: paused;
+.sf-cloud-drift-a {
+  animation: sf-cloud-drift-slow 16s ease-in-out infinite;
 }
 
+.sf-cloud-drift-b {
+  animation: sf-cloud-drift-reverse 20s ease-in-out infinite;
+}
 
-/* === AGF Console-Game Hero Colourway Selector (15 animated @property tokens) === */
+/* === AGF Console-Game Colourway Selector (Seri Unggulan AGF · 15 animated @property tokens) === */
 @property --bgA { syntax: "<color>"; inherits: true; initial-value: #EC8961; }
 @property --bgB { syntax: "<color>"; inherits: true; initial-value: #FBCDAA; }
 @property --bgDeep { syntax: "<color>"; inherits: true; initial-value: #CD5C34; }
@@ -144,12 +186,12 @@
 
 .agf-hero-stage {
   --u: min(100vw / 1440, calc((100svh - 76px) / 900));
-  font-family: "Schibsted Grotesk", "DM Sans", system-ui, sans-serif;
+  font-family: "Schibsted Grotesk", "Poppins", system-ui, sans-serif;
   color: var(--ink);
   position: relative;
   z-index: 10;
   width: 100%;
-  min-height: calc(100svh - 76px);
+  min-height: 680px;
   height: auto;
   overflow-x: hidden;
   overflow-y: visible;
@@ -188,7 +230,7 @@
 .agf-hero-stage h1,
 .agf-hero-stage h2,
 .agf-hero-stage h3 {
-  font-family: "Schibsted Grotesk", "DM Sans", system-ui, sans-serif;
+  font-family: "Schibsted Grotesk", "Poppins", system-ui, sans-serif;
 }
 
 @keyframes agf-letter-up {
@@ -238,6 +280,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sf-rollup-char,
+  .sf-cloud-drift-a,
+  .sf-cloud-drift-b,
   .agf-hero-stage,
   .agf-hero-letter,
   .agf-sock-enter-right,
