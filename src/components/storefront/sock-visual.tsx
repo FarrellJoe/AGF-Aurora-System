@@ -38,14 +38,14 @@ export function SockVisual({
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#eef0ec]">
+    <div className="relative h-full w-full overflow-hidden bg-[#F3F4F6]">
       <Image
         src={photo.src}
         alt={photo.alt}
         fill
         priority={priority}
         sizes={sizes}
-        className="object-contain object-center"
+        className="object-contain object-center p-2"
       />
     </div>
   );

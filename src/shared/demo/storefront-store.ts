@@ -22,6 +22,10 @@ export interface CartItem {
 }
 
 export interface StoreOrder {
+  email: string;
+  completedAt?: number;
+  rating?: number;
+  evidence?: string;
   id: string;
   waktu: string;
   penerima: string;
@@ -38,6 +42,9 @@ export interface StoreOrder {
 }
 
 export interface StorefrontState {
+  email: string | null;
+  wishlist: Record<string, boolean>;
+  quote?: {title:string; total:number};
   cart: CartItem[];
   orders: StoreOrder[];
   b2bApproved: boolean;
@@ -49,20 +56,69 @@ const EVENT_NAME = "agf-storefront-changed";
 
 function defaultState(): StorefrontState {
   return {
+    email: null, wishlist: {},
     cart: [],
     orders: [],
     b2bApproved: false,
-    b2bStageIdx: 2,
+    b2bStageIdx: 1,
   };
+}
+
+const sessionKey = "agf-customer";
+function storageKey(email: string | null) {
+  return email ? STORAGE_KEY + ":" + email : STORAGE_KEY;
+}
+
+export function sfLogin(input: string | null) {
+  const previous = read();
+  const email = input?.trim().toLowerCase() || null;
+  if (!email) {
+    localStorage.removeItem(sessionKey);
+    window.dispatchEvent(new Event(EVENT_NAME));
+    return;
+  }
+  localStorage.setItem(sessionKey,email);
+  const state = read();
+  if (!previous.email && previous.cart.length) {
+    for (const item of previous.cart) {
+      const match = state.cart.find(row => row.key === item.key);
+      if (match) match.qty += item.qty;
+      else state.cart.push(item);
+    }
+    write({...previous,cart:[]});
+  }
+  const pending = sessionStorage.getItem("agf-pending");
+  sessionStorage.removeItem("agf-pending");
+  if (pending) state.wishlist[pending] = true;
+  write(state);
+}
+
+export function sfRequireLogin() {
+  if (read().email) return true;
+  window.dispatchEvent(new Event("agf-login"));
+  return false;
+}
+
+export function sfToggleWishlist(id:string) {
+  if (!sfRequireLogin()) {
+    sessionStorage.setItem("agf-pending",id);
+    return;
+  }
+  const state = read();
+  state.wishlist[id] = !state.wishlist[id];
+  write(state);
+  sfToast(state.wishlist[id] ? "Disimpan ke Wishlist" : "Dihapus dari Wishlist");
 }
 
 function read(): StorefrontState {
   if (typeof window === "undefined") return defaultState();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const email = localStorage.getItem(sessionKey);
+    const raw = localStorage.getItem(storageKey(email));
+    if (!raw) return {...defaultState(),email};
     if (raw) {
       const parsed = JSON.parse(raw) as StorefrontState;
-      if (parsed && Array.isArray(parsed.cart)) return parsed;
+      if (parsed && Array.isArray(parsed.cart)) return {...defaultState(),...parsed,email,orders:parsed.orders ?? []};
     }
   } catch {
     // ignore
@@ -73,15 +129,17 @@ function read(): StorefrontState {
 function write(next: StorefrontState): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.localStorage.setItem(storageKey(next.email), JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT_NAME));
   } catch {
-    // ignore
+    sfToast("Gagal menyimpan. Periksa ruang penyimpanan browser.");
+    throw new Error("Penyimpanan gagal");
   }
 }
 
 export function sfGetState(): StorefrontState {
-  return read();
+  const state = read();
+  return state.email ? state : {...state,orders:[]};
 }
 
 export function sfSubscribe(cb: () => void): () => void {
@@ -193,11 +251,13 @@ export function sfPlaceOrder(input: {
   kurir: string;
   ongkir: number;
   metodeBayar: string;
-}): { state: StorefrontState; order: StoreOrder } {
+}): { state: StorefrontState; order: StoreOrder } | null {
   const state = read();
+  if (!state.email || !state.cart.length) return null;
   const subtotal = state.cart.reduce((acc, c) => acc + c.hargaSatuan * c.qty, 0);
   const order: StoreOrder = {
-    id: `WEB-AGF-${String(Date.now()).slice(-6)}`,
+    email: state.email,
+    id: "WEB-AGF-" + Date.now(),
     waktu: new Date().toISOString(),
     penerima: input.penerima,
     kota: input.kota,
@@ -219,22 +279,39 @@ export function sfPlaceOrder(input: {
   return { state: next, order };
 }
 
-export function sfRequestReturn(orderId: string, catatan: string): StorefrontState {
+function updateOrder(id:string, change:(order:StoreOrder)=>StoreOrder) {
   const state = read();
-  const orders = state.orders.map((o) =>
-    o.id === orderId
-      ? {
-          ...o,
-          status: "retur_diajukan" as const,
-          returCatatan: catatan.trim() || "Pengajuan retur mandiri pelanggan",
-          refundStatus: "verifikasi_foto" as const,
-        }
-      : o,
-  );
-  const next = { ...state, orders };
-  write(next);
-  sfToast(`Retur mandiri untuk ${orderId} diajukan.`);
-  return next;
+  const order = state.orders.find(o=>o.id===id);
+  if (!state.email || !order || order.email!==state.email) return false;
+  const next = change(order);
+  if (next===order) return false;
+  write({...state,orders:state.orders.map(o=>o===order?next:o)});
+  return true;
+}
+
+export function sfAdvance(id:string) {
+  return updateOrder(id,o=> {
+    if (o.status==="diproses") return {...o,status:"dikirim"};
+    if (o.status==="dikirim") return {...o,status:"selesai",completedAt:Date.now()};
+    return o;
+  });
+}
+
+export function sfRate(id:string,rating:number) {
+  return updateOrder(id,o=>o.completedAt && !o.rating && Number.isInteger(rating) && rating>=1 && rating<=5 ? {...o,rating}:o);
+}
+
+export function canReturn(o:StoreOrder) {
+  return o.status==="selesai" && !!o.completedAt && Date.now()-o.completedAt<=14*86400000;
+}
+
+export function sfRequestReturn(id:string,note:string,evidence:string) {
+  return updateOrder(id,o=>canReturn(o) && note.trim().length>=10 && evidence.startsWith("data:image/jpeg;base64,") && evidence.length<1000000
+    ? {...o,status:"retur_diajukan",returCatatan:note,evidence,refundStatus:"verifikasi_foto"} : o);
+}
+
+export function sfQuote(title:string,total:number) {
+  write({...read(),quote:{title,total},b2bApproved:false,b2bStageIdx:1});
 }
 
 export function sfSetB2bProgress(approved: boolean, stageIdx: number): StorefrontState {

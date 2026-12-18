@@ -89,3 +89,7 @@ Atas persetujuan pemilik proyek, tabel pendukung berikut ditambahkan agar seluru
      - Pembagian penugasan orang nyata ke peran operasional (§7.1: usulan Kak Wimar, Mas Ilham, Mas Kiki) masih perlu konfirmasi Owner sebelum migrasi produksi.
      - Pengukuran NFR-06 (target ≤2 menit opname satu batch di HP oleh petugas baru) belum diukur dengan responden manusia di lapangan.
 
+
+## 15 Desember 2026 — Review storefront lokal
+
+Sesi email simulasi memisahkan wishlist dan pesanan di browser. Pesanan tanpa identitas lama tidak dikaitkan otomatis. Pembayaran dan wishlist membutuhkan login. Rating sekali setelah diterima. Usulan retur satu kali dalam 14 hari sejak konfirmasi, dengan alasan, uraian, dan foto lokal. Menunggu validasi kebijakan AGF. RFQ menghitung ulang diskon per artikel.

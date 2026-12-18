@@ -27,7 +27,7 @@ const WUDHU_STEPS: readonly StepItem[] = [
     title: "Buka Ujung Jari",
     desc: "Tarik perlahan bukaan khusus di bagian depan jari kaki.",
     badge: "3 detik",
-    photoSrc: "/images/products/wdh-htm/hitam-bukaan-jari.webp",
+    photoSrc: "/images/editorial/step1.webp",
     photoAlt: "Detail bukaan ujung jari Kaos Kaki Wudhu AGF Hitam",
   },
   {
@@ -35,16 +35,14 @@ const WUDHU_STEPS: readonly StepItem[] = [
     title: "Gulung ke Atas",
     desc: "Lipat bagian telapak kaos kaki ke arah pergelangan kaki dengan mudah.",
     badge: "Tanpa lepas sepatu lama",
-    photoSrc: "/images/products/wdh-htm/hitam-belakang.webp",
-    photoAlt: "Konstruksi tumit dan betis elastis Kaos Kaki Wudhu AGF Hitam",
+    photoSrc: "/images/editorial/step2.webp", photoAlt: "Kaos kaki digulung melewati mata kaki",
   },
   {
     num: "03",
     title: "Basuh & Pakai Kembali",
     desc: "Wudhu dengan sempurna, lalu kembalikan posisi kaos kaki seperti semula.",
     badge: "Rapat kembali",
-    photoSrc: "/images/products/wdh-htm/hitam-samping.webp",
-    photoAlt: "Tampilan rapi Kaos Kaki Wudhu AGF Hitam setelah dipakai kembali",
+    photoSrc: "/images/editorial/step3.webp", photoAlt: "Membasuh kaki di bawah air mengalir",
   },
 ];
 
@@ -64,36 +62,33 @@ const HOTSPOTS: readonly HotspotItem[] = [
     num: "01",
     title: "Karet Atas Anti-Melorot",
     desc: "Nyaman di betis, menjaga posisi kaos kaki tetap rapi seharian tanpa meninggalkan bekas merah.",
-    xPct: 54,
-    yPct: 18,
+    xPct: 40, yPct: 13,
   },
   {
     id: "bahan",
     num: "02",
     title: "Bahan Breathable & Tidak Menerawang",
     desc: "Rajutan katun padat yang menutup aurat dengan sempurna, adem, dan tetap menyerap keringat saat beraktivitas.",
-    xPct: 50,
-    yPct: 52,
+    xPct: 37, yPct: 50,
   },
   {
     id: "bukaan",
     num: "03",
     title: "Bukaan Jari Presisi",
     desc: "Jahitan lipat ganda yang rapat saat dipakai berjalan dan tidak mudah terbuka sendiri, namun elastis saat ditarik untuk wudhu.",
-    xPct: 24,
-    yPct: 82,
+    xPct: 72, yPct: 89,
   },
 ];
 
 function StepIllustration({ step }: { step: StepItem }) {
   return (
-    <div className="relative h-48 w-full overflow-hidden bg-[#f6f3ed]">
+    <div className="relative aspect-[5/4] w-full overflow-hidden">
       <Image
         src={step.photoSrc}
         alt={step.photoAlt}
         fill
         sizes="(max-width: 768px) 100vw, 33vw"
-        className="object-contain p-3"
+        className="object-cover"
       />
     </div>
   );
@@ -172,7 +167,7 @@ export function WudhuUspSection({
                     boxShadow: active ? "0 10px 24px rgba(17,17,17,0.08)" : "none",
                   }}
                 >
-                  <div className="border-b border-[#e4e4e4]">
+                  <div className="w-full border-b border-[var(--agf-border)]">
                     <StepIllustration step={st} />
                   </div>
                   <div className="flex flex-1 flex-col justify-between p-5">
@@ -212,19 +207,10 @@ export function WudhuUspSection({
             </span>
             <div className="relative mt-2 aspect-[4/4] w-full overflow-hidden bg-white">
               <Image
-                src={
-                  activeHotspot.id === "bukaan"
-                    ? "/images/products/wdh-htm/hitam-bukaan-jari.webp"
-                    : "/images/products/wdh-htm/hitam-samping.webp"
-                }
-                alt={
-                  activeHotspot.id === "bukaan"
-                    ? "Detail bukaan jari presisi Kaos Kaki Wudhu AGF Hitam"
-                    : "Anatomi fitur Kaos Kaki Wudhu AGF Hitam"
-                }
+                src="/images/editorial/anatomi.webp" alt="Anatomi kaos kaki wudhu hitam"
                 fill
                 sizes="(max-width: 1024px) 100vw, 440px"
-                className="object-contain p-4"
+                className="object-cover"
               />
 
               {/* Clickable / Hoverable Hotspot Pins */}

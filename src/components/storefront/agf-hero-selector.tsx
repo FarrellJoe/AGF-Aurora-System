@@ -34,7 +34,7 @@ import {
   sfGetState,
   sfOpenFitGuide,
   sfSubscribe,
-  sfToast,
+  sfToggleWishlist,
 } from "@/shared/demo/storefront-store";
 
 function formatRp(n: number): string {
@@ -180,6 +180,7 @@ export function AgfHeroSelector({
   useEffect(() => {
     const sync = () => {
       const s = sfGetState();
+      setWishlist(s.wishlist);
       setCartCount(s.cart.reduce((acc, c) => acc + c.qty, 0));
     };
     sync();
@@ -263,15 +264,7 @@ export function AgfHeroSelector({
 
   const handleToggleWishlist = useCallback(() => {
     setAutoplay(false);
-    setWishlist((prev) => {
-      const nextVal = !prev[currentProduct.id];
-      sfToast(
-        nextVal
-          ? `${currentProduct.nama} disimpan ke Wishlist.`
-          : `${currentProduct.nama} dihapus dari Wishlist.`,
-      );
-      return { ...prev, [currentProduct.id]: nextVal };
-    });
+    sfToggleWishlist(currentProduct.id);
   }, [currentProduct]);
 
   const handleAddToBag = useCallback(() => {

@@ -10,7 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *                 Root "/" dan rute storefront otomatis diarahkan ke /staf/login.
  * - "all" (default): Kedua area aktif bersamaan untuk pengujian gabungan.
  */
-const STOREFRONT_ONLY_PATHS = ["/panduan", "/grosir", "/checkout"];
+const STOREFRONT_ONLY_PATHS = ["/panduan", "/grosir", "/checkout", "/akun"];
 
 export function middleware(request: NextRequest) {
   const surface = (process.env.NEXT_PUBLIC_APP_SURFACE ?? "all").toLowerCase();
@@ -35,5 +35,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/staf/:path*", "/panduan/:path*", "/grosir/:path*", "/checkout/:path*"],
+  matcher: ["/", "/staf/:path*", "/panduan/:path*", "/grosir/:path*", "/checkout/:path*", "/akun/:path*"],
 };
