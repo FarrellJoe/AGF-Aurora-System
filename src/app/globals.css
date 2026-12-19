@@ -38,9 +38,16 @@
   --space-096: 96px;
   --space-120: 120px;
 
-  /* Typography */
-  --font-heading: "Poppins", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, sans-serif;
+  /* Typography — Strictly AGF Style Guide: Poppins Bold (headings) + Inter (body, labels, tabular IDR) */
+  --font-heading: var(--font-poppins), "Poppins", system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  /* Luxury Motion & Hairline Craft Tokens (derived purely from AGF palette) */
+  --agf-ease-luxury: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --agf-ease-curtain: cubic-bezier(0.7, 0, 0.2, 1);
+  --agf-hairline: color-mix(in srgb, var(--agf-ink) 12%, transparent);
+  --agf-hairline-strong: color-mix(in srgb, var(--agf-ink) 22%, transparent);
+  --agf-hairline-dark: rgba(255, 255, 255, 0.14);
 }
 
 @layer base {
@@ -86,11 +93,277 @@
   --sf-green: #33B27C;
   --sf-amber: #E9B93F;
   --sf-red: #B62A22;
-  --font-sf-body: "Inter", system-ui, sans-serif;
-  --font-sf-display: "Poppins", system-ui, sans-serif;
+  --font-sf-body: var(--font-inter), "Inter", system-ui, sans-serif;
+  --font-sf-display: var(--font-poppins), "Poppins", system-ui, sans-serif;
   background-color: var(--sf-canvas);
   color: var(--sf-ink);
   font-family: var(--font-sf-body);
+  position: relative;
+}
+
+/* Inter uppercase tracked editorial label (100% AGF Style Guide: Inter for labels & metadata) */
+.sf-mono {
+  font-family: var(--font-sf-body);
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile fine combed-cotton canvas micro-grain (subtle archival luxury depth on #F9FAFB) */
+.sf-atelier-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.042'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+/* Deep Black smooth editorial atelier surface with restrained AGF Cyan & Magenta studio light (zero robotic grid) */
+.sf-atelier-dark {
+  background-color: var(--agf-ink);
+  background-image:
+    radial-gradient(62% 52% at 12% 10%, color-mix(in srgb, var(--agf-cta) 16%, transparent) 0%, transparent 72%),
+    radial-gradient(50% 48% at 88% 86%, color-mix(in srgb, var(--agf-accent) 13%, transparent) 0%, transparent 74%),
+    linear-gradient(180deg, #111827 0%, #0f172a 52%, #111827 100%);
+}
+
+/* Atmospheric gradient veil beneath fixed Storefront header */
+.sf-header-veil-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px 0;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--agf-cta-hover) 48%, transparent) 0%,
+    color-mix(in srgb, var(--agf-cta-hover) 16%, transparent) 58%,
+    transparent 100%
+  );
+}
+
+.sf-header-veil-light::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -18px 0;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    rgba(249, 250, 251, 0.72) 0%,
+    rgba(249, 250, 251, 0.18) 65%,
+    transparent 100%
+  );
+}
+
+/* Double-inset architectural frame + corner L-brackets inside @layer components
+   so Tailwind utilities (`absolute`, `sticky`) cleanly override `position: relative`. */
+@layer components {
+  .sf-frame {
+    position: relative;
+    box-shadow:
+      inset 0 0 0 5px rgba(255, 255, 255, 0.88),
+      inset 0 0 0 6px color-mix(in srgb, var(--agf-cta) 20%, var(--agf-border));
+  }
+
+  .sf-frame::before,
+  .sf-frame::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 15;
+    transition: transform 0.55s var(--agf-ease-luxury), border-color 0.45s var(--agf-ease-luxury);
+  }
+
+  .sf-frame::before {
+    top: 10px;
+    left: 10px;
+    border-top: 1.5px solid color-mix(in srgb, var(--agf-cta) 65%, var(--agf-ink));
+    border-left: 1.5px solid color-mix(in srgb, var(--agf-cta) 65%, var(--agf-ink));
+  }
+
+  .sf-frame::after {
+    right: 10px;
+    bottom: 10px;
+    border-right: 1.5px solid color-mix(in srgb, var(--agf-cta) 65%, var(--agf-ink));
+    border-bottom: 1.5px solid color-mix(in srgb, var(--agf-cta) 65%, var(--agf-ink));
+  }
+
+  /* Double-inset architectural frame + corner L-brackets (dark atelier surface) */
+  .sf-frame-dark {
+    position: relative;
+    box-shadow:
+      inset 0 0 0 5px rgba(17, 24, 39, 0.78),
+      inset 0 0 0 6px color-mix(in srgb, var(--agf-cta) 30%, rgba(255, 255, 255, 0.14)),
+      0 32px 64px -36px rgba(17, 24, 39, 0.55);
+  }
+
+  .sf-frame-dark::before,
+  .sf-frame-dark::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  .sf-frame-dark::before {
+    top: 10px;
+    left: 10px;
+    border-top: 1.5px solid var(--agf-cta);
+    border-left: 1.5px solid var(--agf-cta);
+  }
+
+  .sf-frame-dark::after {
+    right: 10px;
+    bottom: 10px;
+    border-right: 1.5px solid var(--agf-accent);
+    border-bottom: 1.5px solid var(--agf-accent);
+  }
+}
+
+/* Signature left-to-right animated editorial underline */
+.sf-hover-underline {
+  background-image: linear-gradient(90deg, var(--agf-cta), var(--agf-cta));
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1.5px;
+  padding-bottom: 2px;
+  transition: background-size 0.55s var(--agf-ease-luxury), color 0.35s var(--agf-ease-luxury);
+}
+
+.sf-hover-underline:hover,
+.sf-hover-underline:focus-visible,
+.group:hover .sf-hover-underline {
+  background-size: 100% 1.5px;
+}
+
+/* Diagonal studio-light specular sheen across product stages */
+@keyframes sf-sheen-glide {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.sf-sheen-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.sf-sheen-overlay::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% -35%;
+  width: 44%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.52) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  opacity: 0;
+}
+
+.group:hover .sf-sheen-overlay::after,
+.sf-sheen-active::after {
+  animation: sf-sheen-glide 1.05s var(--agf-ease-luxury) 1;
+}
+
+/* Slow orbital spin & hover turn for Atelier measurement rings */
+.sf-orbital-ring {
+  transition: transform 0.95s var(--agf-ease-luxury), opacity 0.6s var(--agf-ease-luxury);
+}
+
+.group:hover .sf-orbital-ring {
+  transform: rotate(32deg) scale(1.03);
+}
+
+/* Live production pulsing status dot */
+@keyframes sf-live-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.sf-live-dot {
+  position: relative;
+  display: inline-flex;
+  height: 8px;
+  width: 8px;
+  border-radius: 9999px;
+  background-color: var(--agf-success);
+}
+
+.sf-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--agf-success);
+  animation: sf-live-pulse 2.2s var(--agf-ease-luxury) infinite;
+}
+
+/* Vertical animated scroll cue hairline (hero) */
+@keyframes sf-scroll-line {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+    opacity: 0;
+  }
+  35% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
+  }
+  65% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+    opacity: 0;
+  }
+}
+
+.sf-scroll-hairline {
+  animation: sf-scroll-line 2.4s var(--agf-ease-luxury) infinite;
+}
+
+/* Gentle continuous star/pixel emblem rotation in grand footer */
+@keyframes sf-slow-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sf-slow-spin {
+  animation: sf-slow-spin 18s linear infinite;
 }
 
 .sf-theme h1,
@@ -98,6 +371,7 @@
 .sf-theme h3,
 .sf-theme h4 {
   font-family: var(--font-sf-display);
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -186,7 +460,7 @@
 
 .agf-hero-stage {
   --u: min(100vw / 1440, calc((100svh - 76px) / 900));
-  font-family: "Schibsted Grotesk", "Poppins", system-ui, sans-serif;
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
   color: var(--ink);
   position: relative;
   z-index: 10;
@@ -230,7 +504,7 @@
 .agf-hero-stage h1,
 .agf-hero-stage h2,
 .agf-hero-stage h3 {
-  font-family: "Schibsted Grotesk", "Poppins", system-ui, sans-serif;
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
 }
 
 @keyframes agf-letter-up {
@@ -286,8 +560,42 @@
   .agf-hero-stage,
   .agf-hero-letter,
   .agf-sock-enter-right,
-  .agf-sock-enter-left {
+  .agf-sock-enter-left,
+  .sf-sheen-overlay::after,
+  .sf-orbital-ring,
+  .sf-live-dot::after,
+  .sf-scroll-hairline,
+  .sf-slow-spin,
+  .sf-hover-underline {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Clean A4 print styling for official AGF B2B documents */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .agf-print-sheet,
+  .agf-print-sheet * {
+    visibility: visible;
+  }
+
+  .agf-print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .agf-no-print {
+    display: none !important;
   }
 }

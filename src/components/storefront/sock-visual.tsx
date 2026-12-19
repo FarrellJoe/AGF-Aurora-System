@@ -44,6 +44,7 @@ export function SockVisual({
         alt={photo.alt}
         fill
         priority={priority}
+        loading={priority ? undefined : "eager"}
         sizes={sizes}
         className="object-contain object-center p-2"
       />
