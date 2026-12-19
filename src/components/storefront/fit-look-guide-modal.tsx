@@ -109,6 +109,7 @@ export function FitLookGuideContent({ onClose }: { onClose?: () => void }) {
               src={current.photoSrc}
               alt={current.photoAlt}
               fill
+              loading="eager"
               sizes="(max-width: 768px) 100vw, 440px"
               className={current.photoFit === "cover" ? "object-cover" : "object-contain p-4"}
             />
@@ -212,8 +213,8 @@ export function FitLookGuideModal() {
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.97 }}
-            transition={{ duration: 0.25 }}
-            className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-[#E5E7EB] bg-white text-[#111827] shadow-2xl md:rounded-2xl"
+            transition={{ duration: 0.4, ease: [0.22, 0.8, 0.2, 1] }}
+            className="sf-frame max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-[#E5E7EB] bg-white text-[#111827] shadow-2xl md:rounded-2xl"
           >
             <FitLookGuideContent onClose={() => setOpen(false)} />
           </motion.div>
