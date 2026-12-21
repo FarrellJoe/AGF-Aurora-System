@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Check,
   ChevronRight,
   Footprints,
   Heart,
@@ -13,6 +12,7 @@ import {
   Sparkles,
   Tag,
 } from "lucide-react";
+import { KnitModel } from "./knit-model";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -240,7 +240,7 @@ export function AgfStyleStudio() {
     moodId: "wudhu",
   });
   const [history, setHistory] = useState<LookState[]>([]);
-  const [stageMode, setStageMode] = useState<"studio" | "lookbook">("studio");
+  const [stageMode, setStageMode] = useState<"studio" | "lookbook" | "foto">("studio");
   const [search, setSearch] = useState("");
   const [categoryTab, setCategoryTab] = useState<"semua" | StoreCategory | "disimpan">("semua");
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
@@ -250,6 +250,7 @@ export function AgfStyleStudio() {
   // Sweep reveal animation & drag-to-rotate turntable
   const [sweepKey, setSweepKey] = useState(0);
   const [rotY, setRotY] = useState(0);
+  const [detail,setDetail]=useState(false);
   const dragStartX = useRef<number | null>(null);
   const dragStartRot = useRef(0);
   const stylistStepRef = useRef(0);
@@ -267,6 +268,7 @@ export function AgfStyleStudio() {
   const currentMood = MOOD_PRESETS.find((m) => m.id === look.moodId) ?? MOOD_PRESETS[0]!;
 
   function applyLook(next: Partial<LookState>, toastMsg?: string) {
+    setStageMode("studio");
     setHistory((prev) => [...prev.slice(-10), look]);
     setLook((prev) => ({ ...prev, ...next }));
     setSweepKey((k) => k + 1);
@@ -275,6 +277,7 @@ export function AgfStyleStudio() {
 
   function handleUndo() {
     if (!history.length) return;
+    setStageMode("studio");
     const prev = history[history.length - 1]!;
     setHistory((h) => h.slice(0, -1));
     setLook(prev);
@@ -339,20 +342,6 @@ export function AgfStyleStudio() {
     });
   }, [categoryTab, search, wishlist]);
 
-  // Dynamic Style & Fit scores
-  const matchScore = useMemo(() => {
-    let score = 88;
-    if (currentBottom.mood === currentShoe.mood) score += 6;
-    if (currentSock.kategori === "wudhu" && look.moodId === "wudhu") score += 5;
-    else if (currentSock.kategori === "polos" && look.moodId === "kantor") score += 5;
-    else if (currentSock.kategori === "bermotif" && (look.moodId === "kampus" || look.moodId === "kreatif")) {
-      score += 5;
-    }
-    return Math.min(99, score);
-  }, [currentBottom.mood, currentShoe.mood, currentSock.kategori, look.moodId]);
-
-  const wudhuScore = currentSock.kategori === "wudhu" ? 100 : 92;
-
   const recommendedSocks = useMemo(
     () => STORE_PRODUCTS.filter((p) => p.id !== currentSock.id).slice(0, 3),
     [currentSock.id],
@@ -372,13 +361,12 @@ export function AgfStyleStudio() {
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (dragStartX.current === null) return;
     const dx = e.clientX - dragStartX.current;
-    const clamped = Math.max(-30, Math.min(30, dragStartRot.current + dx * 0.22));
-    setRotY(clamped);
+    setRotY(dragStartRot.current+dx*.8);
   }
 
   function handlePointerUp() {
     dragStartX.current = null;
-    setRotY(0);
+
   }
 
   function tryPinInStudio(pin: PinterestPin) {
@@ -391,7 +379,6 @@ export function AgfStyleStudio() {
       },
       `Memuat inspirasi · ${pin.title}`,
     );
-    setStageMode("lookbook");
     const el = document.getElementById("agf-style-studio");
     if (el) el.scrollIntoView({ behavior: "smooth" });
   }
@@ -413,13 +400,13 @@ export function AgfStyleStudio() {
             </h1>
           </div>
           <p className="max-w-md text-sm text-[#4B5563]">
-            Pilih artikel kaos kaki, bawahan, dan sepatu di sebelah kiri, putar panggung 360°,
-            atau beralih ke mode Lookbook untuk melihat tampilannya saat dipakai.
+            Pilih bawahan, kaus kaki, dan sepatu untuk melihat padu padannya pada kedua kaki.
+            Geser model untuk melihat dari segala sisi.
           </p>
         </div>
 
         {/* 3-Column Grid: Shop Panel (left) | 360° Interactive Stage (centre) | Your Look & Style Fit (right) */}
-        <div className="grid gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* LEFT COLUMN: SHOP & MIX PANEL */}
           <div className="flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_12px_30px_-22px_rgba(17,24,39,0.18)] lg:col-span-4 lg:max-h-[700px]">
             {/* Search Pill */}
@@ -472,7 +459,7 @@ export function AgfStyleStudio() {
                   <span className="font-bold text-[#111827]">Pilih Suasana</span>
                   <span className="text-[#6B7280]">4 gaya</span>
                 </div>
-                <div className="mt-2 grid grid-cols-4 gap-2">
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {MOOD_PRESETS.map((m) => {
                     const active = look.moodId === m.id;
                     return (
@@ -590,9 +577,9 @@ export function AgfStyleStudio() {
           </div>
 
           {/* CENTRE COLUMN: INTERACTIVE 360° TURNTABLE & LOOKBOOK STAGE */}
-          <div className="sf-frame relative flex min-h-[540px] flex-col items-center justify-between overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-5 lg:col-span-5 lg:min-h-[700px]">
+          <div className="sf-frame relative order-first flex min-h-[540px] min-w-0 flex-col items-center justify-between overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] p-3 sm:p-5 lg:order-none lg:col-span-5 lg:min-h-[700px]">
             {/* Top Bar: Mode Toggle (3D Studio / Lookbook) */}
-            <div className="relative z-20 flex w-full items-center justify-between gap-2">
+            <div className="relative z-20 flex w-full flex-wrap items-center justify-center gap-2 sm:justify-between">
               <AgfCategoryBadge category={currentSock.kategori} />
               <div className="inline-flex rounded-full border border-[#E5E7EB] bg-white p-1 shadow-2xs">
                 <button
@@ -605,6 +592,10 @@ export function AgfStyleStudio() {
                   }`}
                 >
                   360° Studio
+                </button>
+                <button type="button" onClick={()=>setStageMode("foto")} aria-pressed={stageMode==="foto"}
+                  className="h-11 rounded-full px-3 text-xs font-semibold aria-pressed:bg-[var(--sf-ink)] aria-pressed:text-white">
+                  Foto
                 </button>
                 <button
                   type="button"
@@ -681,51 +672,15 @@ export function AgfStyleStudio() {
               </button>
             </div>
 
-            {/* Floating Right Worn Strip */}
-            <div className="absolute right-3.5 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-2 rounded-xl border border-[#E5E7EB] bg-white/95 p-1.5 shadow-sm backdrop-blur-xs sm:flex">
-              <button
-                type="button"
-                onClick={cycleSock}
-                title={`Kaos kaki: ${currentSock.nama}`}
-                className="relative h-12 w-12 overflow-hidden rounded-lg border border-[#0EA5E9] bg-[#F3F4F6]"
-              >
-                <Image
-                  src={currentSock.images[0]!.src}
-                  alt={currentSock.nama}
-                  fill
-                  loading="eager"
-                  sizes="48px"
-                  className="object-contain p-1"
-                />
-              </button>
-              <button
-                type="button"
-                onClick={cycleBottom}
-                title={`Bawahan: ${currentBottom.label}`}
-                className="flex h-12 w-12 flex-col items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-1 text-center hover:border-[#111827]"
-              >
-                <span
-                  className="h-4 w-4 rounded-full border border-black/10"
-                  style={{ backgroundColor: currentBottom.swatch }}
-                />
-                <span className="mt-0.5 text-[8px] font-bold text-[#374151]">BAWAH</span>
-              </button>
-              <button
-                type="button"
-                onClick={cycleShoe}
-                title={`Sepatu: ${currentShoe.label}`}
-                className="flex h-12 w-12 flex-col items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-1 text-center hover:border-[#111827]"
-              >
-                <span
-                  className="h-4 w-4 rounded-full border border-black/15"
-                  style={{ backgroundColor: currentShoe.swatch }}
-                />
-                <span className="mt-0.5 text-[8px] font-bold text-[#374151]">SEPATU</span>
-              </button>
-            </div>
-
-            {/* MAIN STAGE CONTENT */}
-            {stageMode === "studio" ? (
+            {stageMode === "foto" ? (
+              <figure className="my-4 w-[70%] text-center">
+                <div className="relative aspect-[3/4] w-full">
+                  <Image fill sizes="320px" className="rounded-xl object-contain"
+                    src={currentSock.images[0]!.src} alt={currentSock.nama+" · "+currentSock.warna}/>
+                </div>
+                <figcaption className="mt-2 text-sm">{currentSock.nama} · {currentSock.sku}</figcaption>
+              </figure>
+            ) : stageMode === "studio" ? (
               <div
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
@@ -741,62 +696,18 @@ export function AgfStyleStudio() {
                   className="sf-sheen-overlay sf-sheen-active z-20"
                 />
 
-                {/* Interactive 3D Rotating Sock + Outfit Palette Cards */}
-                <div
-                  className="relative flex h-[320px] w-[260px] items-center justify-center transition-transform duration-300 ease-out sm:h-[370px] sm:w-[300px]"
-                  style={{ transform: `rotateY(${rotY}deg)` }}
-                >
-                  {STORE_PRODUCTS.map((prod) => {
-                    const isActive = prod.id === currentSock.id;
-                    return (
-                      <div
-                        key={prod.id}
-                        aria-hidden={!isActive}
-                        className={`absolute inset-0 transition-all duration-400 ease-[cubic-bezier(0.22,0.8,0.2,1)] ${
-                          isActive
-                            ? "z-10 scale-100 opacity-100"
-                            : "pointer-events-none z-0 scale-95 opacity-0"
-                        }`}
-                      >
-                        <Image
-                          src={prod.heroCutoutSrc ?? prod.images[0]!.src}
-                          alt={prod.nama}
-                          fill
-                          loading="eager"
-                          sizes="300px"
-                          className="object-contain drop-shadow-[0_26px_30px_rgba(17,24,39,0.2)]"
-                        />
-                      </div>
-                    );
-                  })}
+                <KnitModel product={currentSock} bottom={currentBottom} shoe={currentShoe} angle={rotY} detail={detail}/>
+                <div className="z-20 flex gap-2 text-xs font-semibold" onPointerDown={e=>e.stopPropagation()}>
+                  <button className="h-11 rounded-full border bg-white px-3" aria-pressed={detail}
+                    onClick={()=>setDetail(!detail)}>{detail?"Lihat setelan":"Perbesar motif"}</button>
+                  <button className="h-11 rounded-full border bg-white px-3"
+                    onClick={()=>setRotY(212)}>Lihat belakang</button>
                 </div>
-
-                {/* White 360° Turntable Platform (Maison Edit inspiration in AGF neutral palette) */}
-                <div className="relative -mt-4 flex flex-col items-center">
-                  <div className="relative h-14 w-64 sm:w-72">
-                    <div className="absolute inset-x-2 bottom-0 h-10 rounded-[100%] bg-[#E5E7EB]" />
-                    <div className="absolute inset-x-0 top-0 h-11 rounded-[100%] border border-[#E5E7EB] bg-gradient-to-b from-white to-[#F3F4F6] shadow-xs" />
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 280 44"
-                      className="pointer-events-none absolute inset-0 h-11 w-full"
-                    >
-                      <ellipse
-                        cx="140"
-                        cy="22"
-                        rx="116"
-                        ry="14"
-                        fill="none"
-                        stroke="#0EA5E9"
-                        strokeOpacity="0.45"
-                        strokeWidth="1.2"
-                        strokeDasharray="4 6"
-                      />
-                    </svg>
-                    <span className="absolute inset-x-0 bottom-2 text-center text-[10px] font-semibold tracking-[0.16em] text-[#6B7280]">
-                      ⟲ 360° GESER ⟳
-                    </span>
-                  </div>
+                <p className="mt-2 text-xs font-medium">Geser untuk memutar 360°</p>
+                <div className="z-20 flex gap-3 text-sm" onPointerDown={e=>e.stopPropagation()}>
+                  <button className="h-11 w-11" aria-label="Putar kiri" onClick={()=>setRotY(rotY-45)}>↶</button>
+                  <button onClick={()=>{setRotY(0);setDetail(false)}}>Atur ulang</button>
+                  <button className="h-11 w-11" aria-label="Putar kanan" onClick={()=>setRotY(rotY+45)}>↷</button>
                 </div>
               </div>
             ) : (
@@ -838,13 +749,26 @@ export function AgfStyleStudio() {
               </div>
             )}
 
-            {/* Bottom Active Mix Summary Bar */}
-            <div className="relative z-20 flex w-full flex-wrap items-center justify-between gap-2 border-t border-[#111827]/10 pt-3 text-xs">
-              <span className="font-semibold text-[#111827]">
-                {currentSock.nama} · <span className="text-[#4B5563]">{currentBottom.label}</span>{" "}
-                + <span className="text-[#4B5563]">{currentShoe.label}</span>
-              </span>
-              <span className="text-[#6B7280]">All Size EU 36–44</span>
+            <div className="relative z-20 grid w-full min-w-0 grid-cols-2 gap-2 border-t pt-3 text-xs">
+              <label className="col-span-2 font-semibold">Kaus kaki
+                <select className="mt-1 h-11 w-full rounded-xl border bg-white px-2" value={currentSock.id}
+                  onChange={e=>applyLook({sockId:e.target.value})}>
+                  {STORE_PRODUCTS.map(p=><option key={p.id} value={p.id}>{p.nama}</option>)}
+                </select>
+              </label>
+              <label className="min-w-0 font-semibold">Bawahan
+                <select className="mt-1 h-11 w-full rounded-xl border bg-white px-2" value={currentBottom.id}
+                  onChange={e=>applyLook({bottomId:e.target.value})}>
+                  {BOTTOMS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}
+                </select>
+              </label>
+              <label className="min-w-0 font-semibold">Sepatu
+                <select className="mt-1 h-11 w-full rounded-xl border bg-white px-2" value={currentShoe.id}
+                  onChange={e=>applyLook({shoeId:e.target.value})}>
+                  {SHOES.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
+                </select>
+              </label>
+              <p className="col-span-2 text-center">Bawahan dan sepatu hanya untuk pratinjau. Lihat Foto untuk motif asli.</p>
             </div>
           </div>
 
@@ -946,26 +870,10 @@ export function AgfStyleStudio() {
                   </button>
                 </div>
 
-                {/* STYLE & FIT Check Rows */}
-                <div className="mt-4 space-y-2.5 border-t border-[#E5E7EB] pt-4">
-                  <p className="sf-mono text-[10px] font-bold uppercase text-[#6B7280]">
-                    GAYA &amp; FIT
-                  </p>
-                  {[
-                    { label: "Pas di ukuran All Size", score: 100 },
-                    { label: "Serasi dengan outfit", score: matchScore },
-                    { label: "Nyaman harian & wudhu", score: wudhuScore },
-                  ].map((row) => (
-                    <div key={row.label} className="flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-2 text-[#374151]">
-                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#111827] text-white">
-                          <Check className="h-2.5 w-2.5" />
-                        </span>
-                        <span>{row.label}</span>
-                      </span>
-                      <strong className="tabular-nums text-[#111827]">{row.score}%</strong>
-                    </div>
-                  ))}
+                <div className="mt-4 border-t pt-4 text-sm">
+                  <p><strong>{currentSock.nama}</strong> · {currentSock.warna}</p>
+                  <p>{currentSock.kategori==="wudhu"?"Bukaan jari untuk wudhu.":"Padankan warna kaus kaki dengan bawahan atau sepatu."}</p>
+                  <p className="mt-2">Saran padu padan · {currentBottom.label} dan {currentShoe.label}</p>
                 </div>
               </div>
 
@@ -976,7 +884,7 @@ export function AgfStyleStudio() {
                   className="w-full"
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  <span>Belanja Look Ini</span>
+                  <span>Tambah kaus kaki ke keranjang</span>
                 </AgfPillButton>
               </div>
             </div>

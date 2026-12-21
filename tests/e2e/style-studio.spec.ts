@@ -1,0 +1,34 @@
+import { expect, test } from "@playwright/test";
+
+test("Panduan menampilkan foto artikel, mode putar, dan keranjang sesuai pilihan", async ({page})=>{
+  await page.goto("/panduan");
+  const studio=page.getByRole("button",{name:"360° Studio"});
+  const photo=page.getByRole("button",{name:"Foto",exact:true});
+  await expect(studio).toBeVisible();
+  await photo.click();
+  await expect(page.locator("figcaption").filter({hasText:"WDH-HTM"})).toBeVisible();
+  await studio.click();
+  const model=page.locator("canvas");
+  const bottom=page.getByRole("combobox",{name:"Bawahan",exact:true});
+  const sock=page.getByRole("combobox",{name:"Kaus kaki",exact:true});
+  const shoe=page.getByRole("combobox",{name:"Sepatu",exact:true});
+  await bottom.selectOption("denim-blue");
+  await expect(model).toHaveAttribute("aria-label",/Wudhu Polos.*Denim Biru.*Flat/);
+  await sock.selectOption("A02");
+  await expect(model).toHaveAttribute("aria-label",/Navy Brown Stripes.*Denim Biru.*Flat/);
+  await expect(model).toHaveAttribute("data-motif","CSL-NBS",{timeout:15000});
+  await page.getByRole("button",{name:"Perbesar motif"}).click();
+  await page.getByRole("button",{name:"Lihat belakang"}).click();
+  await expect(page.getByRole("button",{name:"Lihat setelan"})).toHaveAttribute("aria-pressed","true");
+  await shoe.selectOption("sneaker-white");
+  await expect(model).toHaveAttribute("aria-label",/Navy Brown Stripes.*Denim Biru.*Sneakers/);
+  await page.getByRole("button",{name:"Batalkan perubahan terakhir"}).click();
+  await expect(shoe).toHaveValue("flat-neutral");
+  await expect(sock).toHaveValue("A02");
+  await expect(bottom).toHaveValue("denim-blue");
+  await page.getByRole("button",{name:"Putar kanan"}).click();
+  await page.getByRole("button",{name:"Atur ulang",exact:true}).click();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.getByRole("button",{name:/Tambah kaus kaki ke keranjang/i}).click();
+  await expect(page.getByLabel(/Keranjang, 1 barang/i)).toBeAttached();
+});

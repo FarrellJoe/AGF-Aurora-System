@@ -104,3 +104,11 @@ Sesi email simulasi memisahkan wishlist dan pesanan di browser. Pesanan tanpa id
   5. **Fit & Look Guide: AGF Style Studio + Pinterest Mix & Match (`agf-style-studio.tsx`, `panduan/page.tsx`)**: Studio padu padan 3 kolom dengan panggung 360° turntable + mode Lookbook + skor Gaya & Fit, dilanjutkan papan inspirasi Masonry bergaya Pinterest yang terhubung langsung ke studio.
   6. **Portal B2B Fokus Pelanggan & Dokumen Resmi A4 (`grosir/page.tsx`, `agf-b2b-document-modal.tsx`)**: Alur pelanggan B2B transparan (pengajuan Grosir RFQ & Custom, persetujuan/revisi penawaran, konfirmasi transfer DP 30% & pelunasan 70%, status read-only saat diproses internal Aurora/Finance) dilengkapi 4 pratinjau dokumen formal standar korporasi Indonesia siap cetak A4 (*Quotation*, *Proforma Invoice DP 30%*, *Berita Acara QC Batch QR*, dan *Invoice Pelunasan 70% & Surat Jalan*).
   7. **Aksesibilitas & Reduced Motion**: Seluruh animasi dilindungi `@media (prefers-reduced-motion: reduce)` dan mempertahankan tombol primer 48 px (`h-12`) serta target sentuh minimal 44 px.
+
+## Padu padan 360° di Panduan
+
+Studio menampilkan dua kaki dengan bawahan, kaus kaki dan sepatu dalam satu adegan Three.js. Ketiga pilihan dapat diubah secara terpisah. Perubahan pilihan dan pembatalan mempertahankan sudut pandang. Bawahan dan sepatu merupakan contoh gaya. Harga serta isi keranjang tetap mengacu pada artikel kaus kaki yang dipilih. Model tidak mengukur ukuran tubuh atau kecocokan fisik. Foto katalog tetap tersedia jika WebGL tidak didukung.
+
+### Pemetaan rajutan ke model
+
+Studio memakai foto katalog lokal sebagai sumber warna, motif dan logo 13 artikel. Profil di `knit-texture.ts` mengacu pada foto 933 × 1400 piksel. Jika foto diganti, periksa titik manset, sisi betis dan pergelangan, lalu uji tampilan depan serta belakang di mode perbesar. Navy Playground juga menggunakan dua sudut samping. Pola diteruskan di sisi yang tidak terdokumentasi. Hasilnya merupakan visualisasi produk, bukan pengukuran fisik atau hasil pemindaian 3D. Batas jari dan tumit tertutup sepatu. Foto katalog tetap menjadi acuan utama.
