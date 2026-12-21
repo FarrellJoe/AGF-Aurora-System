@@ -355,7 +355,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
       {/* Deep Black AGF Grand Editorial Footer */}
       <footer className="sf-atelier-dark border-t border-white/10 text-white">
         <div className="mx-auto max-w-[1280px] px-4 py-16 md:px-8 md:py-20">
-          <div className="grid gap-10 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
             <div className="space-y-4 md:col-span-4">
               <div className="flex items-center gap-3">
                 <AgfPixelLogo light />
@@ -443,7 +443,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
               <p className="text-sm text-white/75">
                 Daftar emailmu untuk notifikasi warna baru dan promo bundling AGF.
               </p>
-              <form onSubmit={handleNewsletterSubmit} className="flex gap-2">
+              <form onSubmit={handleNewsletterSubmit} className="flex flex-col gap-2 lg:flex-row [&_input]:min-w-0">
                 <input
                   type="email"
                   required
